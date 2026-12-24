@@ -1,0 +1,10 @@
+/參考書籍/
+/tmp/
+/node_modules/
+.DS_Store
+/dist/
+.env*
+*.pdf
+
+/本機資料庫/
+*.sqlite*

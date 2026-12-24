@@ -1,0 +1,20 @@
+{
+  "name": "purple",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "build": "vite build --base=./",
+    "test": "node --test tests/*.test.js",
+    "test:browser": "node tests/browser.mjs"
+  },
+  "dependencies": {
+    "iztro": "^2.7.1",
+    "lunar-typescript": "^1.8.8"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.63.0",
+    "prettier": "3.8.1",
+    "vite": "^6.4.6"
+  }
+}
