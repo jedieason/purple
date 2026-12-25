@@ -1064,6 +1064,38 @@ b.body {
 .center span {
   display: inline-block;
 }
+.cell .borrowed {
+  color: #315e73;
+  font-weight: 500;
+}
+.borrowed small {
+  display: block;
+  font-size: 0.8125rem;
+  line-height: 1.4;
+  color: inherit;
+}
+.starReview {
+  margin-block: 16px;
+  padding: 14px;
+  border-radius: 12px;
+  background: var(--surface);
+  overflow-wrap: anywhere;
+}
+.starReview > b {
+  color: var(--violet);
+}
+.starReview > p {
+  margin-top: 5px;
+}
+.starReview dl {
+  margin: 6px 0 12px;
+  padding-block: 10px;
+  font-size: var(--meta);
+  border-bottom: none;
+}
+.starReview summary {
+  font-size: var(--meta);
+}
 .cell.link {
   background: #f5f2ff;
 }

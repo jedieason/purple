@@ -1,3 +1,4 @@
+import { borrowing, borrowLayer, borrowDecade, satellites } from './borrow.js'
 import { natalJi } from './natal-ji.js'
 import { patterns } from './patterns.js'
 import { lens, moreRules, highlights } from './synthesis.js'
@@ -333,11 +334,10 @@ function foundational() {
               ['你面對壓力的方式', '把所學用出來的方式', '處理文字和師長意見的方式'][i] +
               (p.main.length
                 ? '，可留意「' + p.main.map((s) => keywords[s]).join('、') + '」這一面。'
-                : '要連同對宮的' + b.palaces[mod(p.pos + 6)].main.join('、') + '一起看。'),
+                : '，本宮無主星，' + borrowing(b, p.pos).label + '。'),
           )
           .join(''),
-        g.map((p) => full(p.role) + ' ' + (p.main.join('、') || '空宮')).join(' · ') +
-          '。外地求學另看遷移宮。',
+        g.map((p) => full(p.role) + ' ' + borrowing(b, p.pos).label).join(' · ') + '。外地求學另看遷移宮。',
         'E120–121',
         '星性延伸',
       ),
@@ -365,7 +365,9 @@ function quick() {
       ? s.head
       : p.main.length
         ? p.main.map((st) => profiles[st][1]).join('，')
-        : '從你和環境的關係看個性'
+        : borrowing(b, p.pos).lifeMaster
+          ? '從命主看你的處事方式'
+          : '從你和環境的關係看個性'
   const line = lead ? lead.text : t ? s.line : palaceRead(b, b.natal.pos)[0].text
   return `<div class="summary"><div class="over">${label}<small>${follow ? '今天 ' + today().replaceAll('-', '/') : c.y + ' 年'}</small></div>
  <h1>${headline}</h1><p>${line}</p>
@@ -463,6 +465,93 @@ function report() {
  ${t ? foundational() : ''}
  ${pill(icon('grid') + ' 開啟十二宮命盤', 'chart', 'outline end')}</article></div>`
 }
+function cellStars(v) {
+  if (v.kind === 'native')
+    return '<strong>' + v.p.main.map((s) => '<span>' + s + '</span>').join(' ') + '</strong>'
+  const label = v.kind === 'master' ? '借命主' : v.kind === 'opposite' ? '借對宮' : '無主星'
+  return (
+    '<strong class="borrowed"><small>' +
+    label +
+    '</small>' +
+    (v.stars.map((s) => '<span>' + s + '</span>').join(' ') || '待核') +
+    '</strong>'
+  )
+}
+function palaceStars(v, layer) {
+  const { p, q, kind } = v
+  const describe = (x, stars) =>
+    stars.map((s) => s + (x.light[s] ? '（' + x.light[s] + '）' : '')).join('、') || '無'
+  const list = (x) => {
+    const { helpers, obstacles, others } = satellites(x)
+    return (
+      '<dl>' +
+      [
+        ['主星', x.main],
+        ['輔星', helpers],
+        ['煞星', obstacles],
+        ['雜曜', others],
+      ]
+        .map(([label, stars]) => '<dt>' + label + '</dt><dd>' + describe(x, stars) + '</dd>')
+        .join('') +
+      '</dl>'
+    )
+  }
+  const source = full(q.role) + '（' + q.label + '）'
+  const primary = p.main.length
+    ? '主星實坐　' + describe(p, p.main)
+    : '無主星　' + (kind === 'opposite' ? '借對宮 ' + v.stars.join('、') : v.label)
+  const title = kind === 'opposite' ? '主星實坐在' + source + '。' : ''
+  const body = v.bodyMaster ? '身宮另借身主' + (b.body || '待核') + '。' : ''
+  const facts = borrowLayer(v, layer)
+  const overlay =
+    layer !== b.natal && facts
+      ? '<p class="note">' +
+        (mode === 'month' ? '流月 ' : '') +
+        layer.name +
+        '的' +
+        full(facts.sourceRole) +
+        '在' +
+        q.branch +
+        '位。' +
+        (facts.edges.length
+          ? facts.edges
+              .map(
+                (e) =>
+                  e.star +
+                  '化' +
+                  e.mark +
+                  '仍在' +
+                  q.branch +
+                  '位，' +
+                  e.relation +
+                  (e.relation === '借照' ? p.branch + '位' : '') +
+                  '。',
+              )
+              .join('')
+          : '這一層沒有四化落在借看的主星上。') +
+        '</p>'
+      : ''
+  return (
+    '<div class="starReview"><b>' +
+    primary +
+    '</b>' +
+    (title || body ? '<p>' + title + body + '</p>' : '') +
+    overlay +
+    '<details class="expand"><summary>兩宮實坐星曜與輔煞' +
+    icon('down', 16) +
+    '</summary><p>本宮 · ' +
+    full(p.role) +
+    '（' +
+    p.label +
+    '）</p>' +
+    list(p) +
+    '<p>對宮 · ' +
+    source +
+    '</p>' +
+    list(q) +
+    '<p class="note">亮度依各星原位標示。煞星欄列羊、陀、火、鈴、地空、地劫。</p></details></div>'
+  )
+}
 function chart() {
   const p = b.palaces[pos],
     r = p.role
@@ -484,6 +573,7 @@ function chart() {
   ]
   const supported = topics.findIndex((topic, i) => i !== 1 && topic[2] === r)
   const overlay = layer !== b.natal
+  const periodCase = mode === 'decade' && borrowDecade(b, pos, c.decade)
   const [links, related] = [[4, 8, 6].map((k) => mod(pos + k)), flights(b, b.natal, r)]
   return `<div class="chartLayout"><div class="chartLeft">
  <div class="layers" role="toolbar" aria-label="命盤層次">${Object.entries(modes)
@@ -497,15 +587,16 @@ function chart() {
  <div class="grid" role="toolbar" aria-label="十二宮">
  ${b.palaces
    .map((x, i) => {
+     const v = borrowing(b, i)
      const f = layer.fly.filter((e) => e.pos === i)
-     return `<button data-do="go.${i}" aria-label="${full(x.role)} ${x.label}" aria-pressed="${pos === i}" class="cell ${pos === i ? 'active' : links.includes(i) ? 'link' : ''}" style="grid-column:${coords[i][0]};grid-row:${coords[i][1]}"><span><b>${roles[x.role]}</b><small>${x.label}</small></span>
-   <strong>${x.main.map((name) => `<span>${name}</span>`).join(' ') || '空宮'}</strong>
+     return `<button data-do="go.${i}" aria-label="${full(x.role)} ${x.label} ${x.main.length ? '實坐' : '無主星 '}${v.label}${v.bodyMaster ? ' 身宮借身主' + b.body : ''}" aria-pressed="${pos === i}" class="cell ${pos === i ? 'active' : links.includes(i) ? 'link' : ''}" style="grid-column:${coords[i][0]};grid-row:${coords[i][1]}"><span><b>${roles[x.role]}</b><small>${x.label}</small></span>
+   ${cellStars(v)}
    <span class="symbols">${x.body ? '<b class="body">身</b>' : ''}${f.map((e) => `<b class="m${e.k}">${e.mark}</b>`).join('')}</span>
    <small>${overlay ? (mode === 'decade' ? '大' : mode === 'year' ? '年' : '月') + roles[roleOf(layer, i)] : x.range.join('–')}</small></button>`
    })
    .join('')}
  <div class="center">${mark(44)}<h3>${b.group}</h3><p>${b.yearGZ}年　${b.gender}　虛歲 ${c.age}</p><p><span>命主 ${b.soul}</span> <span>身主 ${b.body}</span></p><small>${layer.name}命宮在${branches[layer.pos]}</small></div></div>
- <p class="note legend">點選宮位閱讀解析，淺紫色標示三方四正。<br>宮名固定為本命，四化及下方宮名隨選取層次切換。</p>
+ <p class="note legend">點選宮位閱讀解析，淺紫色標示三方四正。<br>標有「借」的宮位沒有主星，星曜仍在原宮。<br>宮名固定為本命，四化及下方宮名隨選取層次切換。</p>
  <details class="card facts"><summary>出生資料與四柱 ${icon('down')}</summary>
  <p>西曆　${b.solar}　${fields.format === 'slot' ? '子丑寅卯辰巳午未申酉戌亥子'[b.slot] + '時' : b.time}</p><p>農曆　${b.lunar}${b.slot === 12 ? '（晚子時按次日排盤）' : ''}</p><p>八字　${b.bazi}</p><p>命主　${b.soul}　身主　${b.body}</p>
  <p>生年四化</p>${badges(b.natal)}<p>當前檢視　${yearText()}　${current().name}</p>
@@ -517,24 +608,16 @@ function chart() {
  <div class="cardhead">${small('up', 'scroll.topTabs', '返回十二宮命盤')}<h3>${full(r)} ${p.label} ${p.body ? '（身宮）' : ''}</h3>${supported >= 0 ? pill('看' + topics[supported][0] + icon('next', 14), 'topic.' + supported, 'text') : ''}</div>
  <p class="note">${focusText[r]}</p>
  <div class="related">${links.map((i, k) => pill((k === 2 ? '對宮' : '三合') + ' ' + roles[b.palaces[i].role], 'go.' + i)).join('')}</div>
- <dl>${[
-   ['主星', p.main],
-   ['輔星', p.minor],
-   ['雜曜', p.other],
- ]
-   .map(
-     ([k, stars]) =>
-       `<dt>${k}</dt><dd>${stars.map((s) => s + (p.light[s] ? '（' + p.light[s] + '）' : '')).join('、') || '無'}</dd>`,
-   )
-   .join('')}</dl>
+ ${palaceStars(borrowing(b, pos), layer)}
  ${
    overlay
      ? `<p class="notice">此處疊${layer.name}${full(roleOf(layer, pos))}。${layer.fly
          .filter((f) => f.pos === pos)
          .map((f) => f.star + '化' + f.mark + '。')
-         .join('')}以下解讀本命。</p>`
+         .join('')}${periodCase ? '先看大限條件，再回到本命。' : '以下解讀本命。'}</p>`
      : ''
  }
+ ${periodCase ? evidence([periodCase]) : ''}
  ${evidence(palaceRead(b, pos))}
  <h4 class="flyTitle">${p.stem}干飛化與其他宮位的關係</h4>
  ${related

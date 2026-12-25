@@ -1,3 +1,4 @@
+import { borrowRead } from './borrow.js'
 import { fieldReading } from './star-fields.js'
 import { periodReadings } from './period-readings.js'
 import { jiAt } from './natal-ji.js'
@@ -41,15 +42,12 @@ export function flights(b, layer, src) {
 }
 export function palaceRead(b, i) {
   const p = b.palaces[i],
-    r = p.role,
-    opp = b.palaces[mod(i + 6)],
-    borrow = !p.main.length
-  const main = borrow ? opp.main : p.main,
-    lines = []
+    r = p.role
+  const lines = []
   const col = { 0: 2, 8: 3, 4: 4, 2: 5 }[r]
-  for (const star of main) {
+  for (const star of p.main) {
     const [pages, tag] = profiles[star]
-    const field = !borrow && fieldReading(b, p, star)
+    const field = fieldReading(b, p, star)
     if (field) {
       lines.push(
         row(
@@ -62,30 +60,25 @@ export function palaceRead(b, i) {
       )
       continue
     }
-    const body = borrow
-      ? '本宮沒有主星。對宮的' +
-        star +
-        '有「' +
+    const body = col
+      ? profiles[star][col]
+      : '用「' +
         keywords[star] +
-        '」的特性，可以對照這一面來看，不能直接當作本宮坐星。'
-      : col
-        ? profiles[star][col]
-        : '用「' +
-          keywords[star] +
-          '」來看' +
-          domains[r] +
-          '這個面向。還要核對本宮的四化和對宮，才能分辨這個特質如何表現。'
+        '」來看' +
+        domains[r] +
+        '這個面向。還要核對本宮的四化和對宮，才能分辨這個特質如何表現。'
     lines.push(
       row(
         'star-' + star + '-' + r,
         star + ' · ' + tag,
         body,
-        full(r) + (borrow ? '對宮見' : '坐') + star,
+        full(r) + '坐' + star,
         'A' + pages,
-        borrow || !col ? '星性延伸' : '書義整理',
+        !col ? '星性延伸' : '書義整理',
       ),
     )
   }
+  lines.push(...borrowRead(b, i))
   const natal = b.natal.fly.filter((e) => e.pos === i)
   const local = p.fly.filter((e) => e.pos === i)
   for (const e of natal) {

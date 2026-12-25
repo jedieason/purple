@@ -108,6 +108,8 @@ test('十四主星在命官財夫四欄，對宮借星不得讀成實坐；十�
       assert.equal(get().text, profiles[star][i + 2])
       assert.equal(get().kind, '書義整理')
       p.main = []
+      // 單獨驗一般借照。原測試盤命帶天魁，另在借命主測試驗證。
+      p.minor = []
       opp.main = [star]
       assert.equal(get().kind, '星性延伸')
       assert.notEqual(get().text, profiles[star][i + 2])
