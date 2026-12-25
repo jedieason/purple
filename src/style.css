@@ -1220,6 +1220,7 @@ b.body {
   text-align: center;
 }
 .card.facts {
+  --frame-radius: 18px;
   --inset: 18px;
   padding: 0 var(--inset);
 }
@@ -1726,6 +1727,7 @@ summary:active {
     padding: 6px 2px;
   }
   .card.facts {
+    --frame-radius: 16px;
     --inset: 14px;
   }
   .legend br {
@@ -1912,15 +1914,33 @@ summary:active {
   min-width: 0;
 }
 .perspective {
+  --frame-radius: 14px;
   border: 1px solid var(--line);
   background: white;
-  border-radius: 14px;
   margin: 12px 0;
   --inset: 15px;
   padding: 0 var(--inset);
   color: var(--body);
   font-size: var(--label);
   line-height: 1.7;
+}
+/* Clip interactive fills to the inside of the frame, including during presses. */
+.perspective,
+.card.facts {
+  border-radius: var(--frame-radius);
+}
+.perspective,
+.card.facts,
+.savedBirths > div {
+  overflow: clip;
+}
+:is(.perspective, .facts) > summary:focus-visible,
+.savedBirths button:focus-visible {
+  outline-offset: -4px;
+}
+:is(.perspective, .facts) > summary:active,
+.savedBirths button:enabled:active {
+  transform: none;
 }
 /* A bordered disclosure owns the full header, including its side gutters. */
 :is(.perspective, .facts) > summary {
@@ -1929,7 +1949,7 @@ summary:active {
   margin-inline: calc(-1 * var(--inset));
   padding-inline: var(--inset);
   justify-content: space-between;
-  border-radius: inherit;
+  border-radius: calc(var(--frame-radius) - 1px);
 }
 :is(.perspective, .facts)[open] > summary {
   border-bottom-left-radius: 0;
