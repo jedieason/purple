@@ -59,7 +59,8 @@ export function updateShortcut() {
   if (!nav) return
   const { top, bottom } = nav.getBoundingClientRect()
   let current
-  if (top <= 1) {
+  // The first section's scroll margin can leave the shortcut just below the top.
+  if (top <= 24) {
     for (const card of document.querySelectorAll('article > .card[id]')) {
       if (card.getBoundingClientRect().top > bottom + 24) break
       current = card.id

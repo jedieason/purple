@@ -46,8 +46,8 @@ let beforeEdit = 0,
   fields = {},
   clockDate = today(),
   follow = true
-const mark = (size, cls = '') =>
-  `<img class="${cls}" src="./mark.png" width="${size}" height="${size}" alt="">`
+const mark = (size) =>
+  `<img src="./mark.png" width="${size}" height="${size}" alt="">`
 const topicButton = (item, i) =>
   `<button type="button" class="topic ${i === t ? 'selected' : ''}" aria-pressed="${i === t}" data-do="topic.${i}">${icon(i === 0 ? 'compass' : item[3], 19)}${item[0]}</button>`
 function shell() {
@@ -163,7 +163,7 @@ function viewTab(action, glyph, label, active) {
   return `<button role="tab" id="tab-${action}" aria-controls="reading" aria-selected="${active}" data-do="${action}">${icon(glyph)}${label}</button>`
 }
 function reportTop() {
-  return `<div class="topline"><div class="person">${mark(52, 'avatar')}<div><h2>${esc(b.name) || '我的命盤'} ${small('edit', 'edit', '編輯出生資料')}</h2><small>${b.solar.replaceAll('-', '/')}　${fields.format === 'slot' ? '子丑寅卯辰巳午未申酉戌亥子'[b.slot] + '時' : b.time}　${b.gender}　${b.group}</small></div></div>${yearNav()}</div>
+  return `<div class="topline"><div class="person"><div><h2>${esc(b.name) || '我的命盤'} <button type="button" data-do="edit" aria-label="編輯出生資料">編輯</button></h2><small>${b.solar.replaceAll('-', '/')}　${fields.format === 'slot' ? '子丑寅卯辰巳午未申酉戌亥子'[b.slot] + '時' : b.time}　${b.gender}　${b.group}</small></div></div>${yearNav()}</div>
  ${yearOf(new Date()) > b.lastYear ? '<p class="notice">今天已超出這張命盤的十二大限，請從上方選擇要回顧的流年。</p>' : ''}
  <div class="tabs" id="topTabs" role="tablist" aria-label="命盤檢視">${viewTab('read', 'list', '主題解析', view === 'report')}${viewTab('chart', 'grid', '十二宮命盤', view === 'chart')}</div>`
 }
