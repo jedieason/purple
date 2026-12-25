@@ -1,3 +1,5 @@
+import { natalTurns, pivotReading } from './turn-readings.js'
+import { periodTurns, studyTurns } from './turn-periods.js'
 import { borrowing, borrowLayer, borrowDecade, satellites } from './borrow.js'
 import { natalJi } from './natal-ji.js'
 import { patterns } from './patterns.js'
@@ -262,6 +264,53 @@ function flyRead(layer, r) {
       ),
     )
 }
+// 詳細路徑沿用原有的判讀卡片。盤格以地支定位，主題以當層的宮職定位。
+function turnGroup(layer, role, chartMode = false) {
+  const baseline = layer === b.natal
+  let rows
+  if (!chartMode && t === 1) {
+    rows = studyTurns(c, layer)
+  } else if (baseline) {
+    rows = [...natalTurns(b, role, c.decade), ...periodTurns(c, layer, role)]
+    if (!chartMode && [0, 3].includes(t)) {
+      const money = role === 0 ? rows : natalTurns(b, 0, c.decade)
+      const link = money.find((a) => a.id === 'turn.path.3')
+      if (link?.kind === '書例對照') rows = [link, ...rows.filter((a) => a !== link)]
+    }
+  } else {
+    rows = periodTurns(c, layer, role)
+    if (chartMode) rows.push(pivotReading(b, layer, role))
+  }
+  if (!rows.length) return ''
+  const first = rows[0]
+  const top =
+    first.kind === '書例對照' ||
+    first.id === 'turn.study.habit' ||
+    [
+      'turn.sixEight.1',
+      'turn.pause',
+      'turn.partners.period',
+      'turn.bow.people',
+      'turn.shared',
+      'turn.relay',
+    ].includes(first.id)
+  const rest = top ? rows.slice(1) : rows
+  const label = (baseline ? '本命' : layer.name) + full(role)
+  return (
+    '<div class="turns">' +
+    (top ? evidence([first]) : '') +
+    (rest.length
+      ? '<details class="expand"><summary>' +
+        label +
+        '的轉宮與飛化' +
+        icon('down', 16) +
+        '</summary>' +
+        evidence(rest) +
+        '</details>'
+      : '') +
+    '</div>'
+  )
+}
 function layerMore(layer, tr) {
   return `<details class="expand"><summary>四化落宮與推演 ${icon('down', 16)}</summary>${badges(layer)}
  <p class="note">四化旁標示本命宮位。下列是各層宮位的對照。</p>
@@ -302,6 +351,7 @@ function timeBlock(layer) {
  ${tr.events.length ? `<div class="from">${tr.detail.find((e) => e.id === 'touch-' + tr.focus.k).proof} · 延伸解讀</div>` : ''}</div>
  <details class="reason"><summary>${icon('book', 14)} 本段的宮位關係</summary><p>${l.proof}。參考${citation('B147–148')}與${citation('C477–485')}，本段為生活應用。</p></details>
  ${isD || isY ? matched(isD ? 'decade' : 'year') : ''}
+ ${turnGroup(layer, topics[t][2])}
  ${evidence(lines)}
  <div class="tip"><b>試試這樣做</b><p>${isD || isY ? tr.tip : l.practice}</p></div>
  ${rest.length ? `<details class="expand"><summary>其他相關面向（${rest.length}） ${icon('down', 16)}</summary>${evidence(rest)}</details>` : ''}
@@ -349,6 +399,7 @@ function foundational() {
     t === 1 ? palaceRead(b, at(b.natal, 11)).filter((e) => e.id.startsWith('birth')) : flyRead(b.natal, r)
   return `<section class="card" id="natal"><div class="cardhead"><h3>${['你的性格底色', '你怎麼學得更好', '你習慣怎麼工作', '你和金錢的關係', '你的相處方式', '你在家中的角色', '你如何感受壓力'][t]}</h3>${pill('對照命盤 ' + icon('next', 14), 'go.' + p.pos, 'text')}</div>
  ${matched('natal')}
+ ${turnGroup(b.natal, r)}
  ${evidence(list)}
  ${more.length ? `<details class="expand"><summary>${t === 1 ? '文書與師長' : '和其他宮位的關聯'} ${icon('down', 16)}</summary>${evidence(more)}</details>` : ''}
  </section>`
@@ -618,6 +669,7 @@ function chart() {
      : ''
  }
  ${periodCase ? evidence([periodCase]) : ''}
+ ${turnGroup(layer, roleOf(layer, pos), true)}
  ${evidence(palaceRead(b, pos))}
  <h4 class="flyTitle">${p.stem}干飛化與其他宮位的關係</h4>
  ${related
