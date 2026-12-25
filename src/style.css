@@ -19,6 +19,7 @@
   --title: 1.25rem;
   --display: 1.5rem;
   --speed: 150ms;
+  --action-padding: 6px 10px;
   color: var(--ink);
   background: var(--surface);
   line-height: 1.55;
@@ -169,7 +170,6 @@ nav,
 .layers,
 .anchors,
 summary,
-.private,
 .related,
 .badges,
 .badges span,
@@ -184,8 +184,7 @@ footer,
 .topline,
 .formtop,
 .cardhead,
-.labelrow,
-summary {
+.labelrow {
   justify-content: space-between;
 }
 .bar {
@@ -197,6 +196,10 @@ summary {
   letter-spacing: 0.045em;
   font-weight: 700;
   white-space: nowrap;
+}
+.brand img {
+  width: 0.95em;
+  height: 0.95em;
 }
 .brand span {
   font-weight: 500;
@@ -260,29 +263,71 @@ footer .navtext {
 }
 .intro {
   text-align: center;
-  padding-bottom: 24px;
 }
 .sky {
-  width: 100%;
-  max-width: 510px;
+  max-width: 500px;
+  margin: 0 auto 24px;
   display: block;
-  margin: 0 auto 18px;
+  width: 100%;
+}
+.moon {
+  --phase: 143deg;
+  --start: rotate(var(--phase)) translateX(224px) rotate(calc(0deg - var(--phase)));
+  transform: var(--start);
+}
+.companion {
+  --phase: -37deg;
+}
+.starlight {
+  stroke-dasharray: 14 100;
+  stroke-dashoffset: 14;
+}
+@keyframes orbit {
+  /* WebKit needs both lists to interpolate a full turn instead of identical matrices. */
+  from {
+    transform: var(--start);
+  }
+  to {
+    transform: rotate(calc(var(--phase) + 360deg)) translateX(224px) rotate(calc(-360deg - var(--phase)));
+  }
+}
+@keyframes revolve {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes trace {
+  0%,
+  30% {
+    stroke-dashoffset: 14;
+  }
+  85%,
+  100% {
+    stroke-dashoffset: -100;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .moon {
+    animation: orbit 38s linear infinite;
+  }
+  .pointer {
+    animation: revolve 60s linear infinite;
+  }
+  .starlight {
+    animation: trace 9s ease-in-out infinite;
+  }
+  body:has(dialog[open]) .sky * {
+    animation-play-state: paused;
+  }
 }
 .intro h1 {
-  font-size: clamp(2rem, 3.4vw, 3rem);
-  letter-spacing: 0.02em;
+  font-size: clamp(2rem, 3vw, 2.625rem);
+  letter-spacing: 0.1em;
+  padding-left: 0.1em;
   line-height: 1.3;
   font-weight: 700;
-}
-.intro h1 span {
-  background: linear-gradient(110deg, #623bd3 10%, #9453cf 72%, #bd539f);
-  background-clip: text;
-  color: transparent;
-}
-.intro p {
-  color: var(--muted);
-  margin: 12px 0 24px;
-  text-wrap: balance;
+  margin-bottom: 18px;
+  color: #342552;
 }
 .startTopics {
   display: flex;
@@ -322,6 +367,58 @@ dialog {
   box-shadow:
     0 20px 64px #4b367810,
     0 3px 10px #4b367806;
+}
+.birthEntry {
+  width: 100%;
+  min-width: 0;
+}
+.formtop {
+  flex-wrap: wrap;
+  gap: 4px 10px;
+}
+.sheet .saveBirth {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin-inline-start: auto;
+  min-height: 44px;
+  font-size: var(--meta);
+  color: var(--body);
+  font-weight: 500;
+  cursor: pointer;
+}
+.saveBirth input {
+  margin: 0;
+  width: 18px;
+  height: 18px;
+  accent-color: var(--violet);
+}
+.savedBirths {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.savedBirths:not(:empty) {
+  margin-top: 16px;
+}
+.savedBirths > div {
+  width: max-content;
+  display: flex;
+  max-width: 100%;
+  border-radius: 12px;
+  background: white;
+  border: 1px solid var(--edge);
+}
+.savedBirths button:first-child {
+  padding: 8px 14px;
+  color: var(--violet);
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.savedBirths button:last-child {
+  width: 44px;
+  flex: 0 0 44px;
+  color: var(--muted);
 }
 .formtop {
   margin-bottom: 24px;
@@ -487,20 +584,13 @@ select {
   color: white;
   width: 100%;
   min-height: 52px;
-  margin: 26px 0 12px;
+  margin-top: 26px;
   border-radius: 12px;
   box-shadow: 0 4px 12px #6a43ce27;
   gap: 12px;
   font-size: var(--text);
   font-weight: 600;
   letter-spacing: 0.04em;
-}
-.private {
-  justify-content: center;
-  color: var(--muted);
-  font-size: var(--meta);
-  gap: 6px;
-  text-wrap: balance;
 }
 dialog {
   width: min(560px, 92%);
@@ -694,6 +784,11 @@ article :is(.card, button, summary) {
   margin-bottom: 5px;
 }
 summary {
+  width: fit-content;
+  max-width: 100%;
+  padding: var(--action-padding);
+  margin-inline-start: -10px;
+  gap: 8px;
   min-height: 44px;
   list-style: none;
   border-radius: 6px;
@@ -709,12 +804,24 @@ summary::-webkit-details-marker {
   color: #67538d;
   font-weight: 500;
 }
-.finding summary span {
+.finding summary {
+  margin: 0;
+  padding: 0;
+  gap: 2px;
+}
+.proofAction {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: var(--action-padding);
+  border-radius: 6px;
+  transition: background-color var(--speed);
+}
+.finding summary > span:first-child {
   color: var(--muted);
   font-weight: 400;
-  margin-right: 6px;
 }
-.finding summary::after,
+.proofAction::after,
 .reason summary::after {
   content: '';
   width: 6px;
@@ -724,7 +831,7 @@ summary::-webkit-details-marker {
   transform: translateY(-2px) rotate(45deg);
   margin-left: 4px;
 }
-.finding details[open] > summary::after,
+.finding details[open] > summary .proofAction::after,
 .reason[open] > summary::after {
   transform: translateY(2px) rotate(225deg);
 }
@@ -750,11 +857,10 @@ summary::-webkit-details-marker {
 .facts > summary {
   color: var(--body);
   font-weight: 600;
-  padding-right: 5px;
 }
 .expand > summary svg,
 .facts > summary svg,
-.finding summary::after,
+.proofAction::after,
 .reason summary::after {
   transition: transform var(--speed);
 }
@@ -892,9 +998,19 @@ b.body {
 .monthlist small {
   margin-top: 3px;
 }
+/* Keep the row clickable, with feedback confined to its action label. */
+:is(.monthlist, .picks) button > span:first-child {
+  justify-self: start;
+  padding: var(--action-padding);
+  margin: -6px -10px;
+  border-radius: 6px;
+  transition: background-color var(--speed);
+}
+.monthlist .active > span:first-child {
+  background: var(--hover);
+}
 .monthlist .active {
   color: var(--violet);
-  background: var(--hover);
   font-weight: 600;
 }
 .end {
@@ -982,12 +1098,30 @@ b.body {
   font-weight: 600;
   box-shadow: 0 1px 4px #37274619;
 }
+/* Match the inner curve of the 1px frame in both chart layouts. */
+.grid,
+.wheel {
+  --chart-radius: 16px;
+  --corner: calc(var(--chart-radius) - 1px);
+}
+:is(.grid, .wheel) > [data-do="go.3"] {
+  border-top-left-radius: var(--corner);
+}
+:is(.grid, .wheel) > [data-do="go.6"] {
+  border-top-right-radius: var(--corner);
+}
+:is(.grid, .wheel) > [data-do="go.9"] {
+  border-bottom-right-radius: var(--corner);
+}
+:is(.grid, .wheel) > [data-do="go.0"] {
+  border-bottom-left-radius: var(--corner);
+}
 .grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   grid-template-rows: repeat(4, minmax(122px, auto));
   border: 1px solid var(--edge);
-  border-radius: 16px;
+  border-radius: var(--chart-radius);
   overflow: hidden;
   background: var(--edge);
   gap: 1px;
@@ -1085,8 +1219,10 @@ b.body {
 .legend {
   text-align: center;
 }
-.facts {
-  padding: 8px 18px;
+.card.facts {
+  --frame-radius: 18px;
+  --inset: 18px;
+  padding: 0 var(--inset);
 }
 .facts[open] {
   padding-bottom: 16px;
@@ -1133,6 +1269,8 @@ dt {
   border-top: 1px solid var(--line);
 }
 .fly button {
+  padding: var(--action-padding);
+  margin-left: -10px;
   font-size: var(--text);
   justify-content: flex-start;
   text-align: left;
@@ -1144,8 +1282,10 @@ dt {
 
 /* Transient states never erase the selection. */
 @media (hover: hover) {
-  button:enabled:hover:where(:not(.topic, .tabs button, .shortcut button)),
-  summary:hover,
+  button:enabled:hover:where(:not(.topic, .tabs button, .shortcut button, .monthlist button, .picks button)),
+  summary:hover:where(:not(.finding summary)),
+  .finding summary:hover .proofAction,
+  :is(.monthlist, .picks) button:enabled:hover > span:first-child,
   .switch label:hover input:not(:checked) + span {
     background-color: var(--hover);
     color: var(--violet);
@@ -1261,12 +1401,11 @@ summary:active {
   }
 }
 @media (max-width: 850px) {
-  .sky text {
-    display: none;
+  .moon ellipse {
+    transform: scale(0.75);
   }
-  .sky .marker {
-    r: 5px;
-    fill: #b79be9;
+  .sky text {
+    font-size: 24px;
   }
   .welcome {
     display: flex;
@@ -1279,15 +1418,14 @@ summary:active {
     min-height: 64px;
   }
   .sky {
-    width: min(58vw, 270px);
-    margin: 0 auto 4px;
+    width: min(60vw, 304px);
+    margin-bottom: 10px;
   }
   .intro {
-    padding: 0;
     width: 100%;
   }
-  .intro p {
-    margin: 6px 0 14px;
+  .intro h1 {
+    margin-bottom: 10px;
   }
   .sheet {
     width: 100%;
@@ -1376,12 +1514,6 @@ summary:active {
     padding: 10px 12px;
   }
   footer {
-    justify-content: center;
-    text-align: center;
-    padding: 4px 0 20px;
-  }
-  footer span:first-child,
-  footer button.navtext {
     display: none;
   }
   .shortcut {
@@ -1402,10 +1534,6 @@ summary:active {
   .brand {
     font-size: var(--title);
     gap: 6px;
-  }
-  .brand img {
-    width: 36px;
-    height: 36px;
   }
   .brand span {
     font-size: var(--meta);
@@ -1435,14 +1563,13 @@ summary:active {
   body:not(.home) nav .navtext {
     width: 44px;
   }
-  .intro h1 {
-    font-size: clamp(1.75rem, 7.8vw, 2rem);
-  }
   .sky {
-    width: min(51vw, 230px);
+    width: min(76vw, 292px);
+    margin-bottom: 6px;
   }
-  .intro p {
-    margin: 4px 0 12px;
+  .intro h1 {
+    font-size: clamp(1.625rem, 7.4vw, 2rem);
+    margin-bottom: 6px;
   }
   .startTopics {
     gap: 5px;
@@ -1506,7 +1633,7 @@ summary:active {
     padding-inline: 14px;
   }
   .primary {
-    margin: 20px 0 10px;
+    margin-top: 20px;
     min-height: 48px;
   }
   .card {
@@ -1574,7 +1701,7 @@ summary:active {
     padding: 7px 5px;
   }
   .grid {
-    border-radius: 12px;
+    --chart-radius: 12px;
     grid-template-rows: repeat(4, minmax(110px, auto));
   }
   .cell {
@@ -1599,8 +1726,9 @@ summary:active {
     flex: 1;
     padding: 6px 2px;
   }
-  .facts {
-    padding: 8px 14px;
+  .card.facts {
+    --frame-radius: 16px;
+    --inset: 14px;
   }
   .legend br {
     display: none;
@@ -1622,9 +1750,6 @@ summary:active {
   .sheet {
     padding-inline: 14px;
   }
-  .sky {
-    width: 170px;
-  }
   .anchors {
     gap: 3px;
   }
@@ -1636,6 +1761,11 @@ summary:active {
   }
 }
 @media (max-width: 374px) {
+  .formtop:has(button) .saveBirth {
+    order: 1;
+    margin-inline-start: 0;
+    flex-basis: 100%;
+  }
   .bar,
   .workspace,
   .welcome,
@@ -1784,14 +1914,49 @@ summary:active {
   min-width: 0;
 }
 .perspective {
+  --frame-radius: 14px;
   border: 1px solid var(--line);
   background: white;
-  border-radius: 14px;
   margin: 12px 0;
-  padding: 0 15px;
+  --inset: 15px;
+  padding: 0 var(--inset);
   color: var(--body);
   font-size: var(--label);
   line-height: 1.7;
+}
+/* Clip interactive fills to the inside of the frame, including during presses. */
+.perspective,
+.card.facts {
+  border-radius: var(--frame-radius);
+}
+.perspective,
+.card.facts,
+.savedBirths > div {
+  overflow: clip;
+}
+:is(.perspective, .facts) > summary:focus-visible,
+.savedBirths button:focus-visible {
+  outline-offset: -4px;
+}
+:is(.perspective, .facts) > summary:active,
+.savedBirths button:enabled:active {
+  transform: none;
+}
+/* A bordered disclosure owns the full header, including its side gutters. */
+:is(.perspective, .facts) > summary {
+  width: auto;
+  max-width: none;
+  margin-inline: calc(-1 * var(--inset));
+  padding-inline: var(--inset);
+  justify-content: space-between;
+  border-radius: calc(var(--frame-radius) - 1px);
+}
+:is(.perspective, .facts)[open] > summary {
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+}
+.facts > summary {
+  min-height: 60px;
 }
 .perspective[open] {
   padding-bottom: 14px;
@@ -1802,7 +1967,6 @@ summary:active {
   min-height: 48px;
   color: var(--ink);
   gap: 8px;
-  justify-content: space-between;
 }
 .perspective summary::after {
   content: '＋';
@@ -1847,6 +2011,19 @@ summary:active {
   font-size: 16px;
   min-height: 44px;
   appearance: auto;
+}
+.inspector :is(input, select, form > button) {
+  height: 46px;
+  line-height: 1.4;
+}
+.inspector :is(input, select) {
+  margin-top: 5px;
+}
+.inspector select {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-right: 34px;
+  background: white url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24'%3E%3Cpath d='m6 9 6 6 6-6' fill='none' stroke='%23686277' stroke-width='1.7' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat right 10px center;
 }
 .inspector .result:not(:empty) {
   border-top: 1px solid var(--line);
@@ -1915,6 +2092,7 @@ summary:active {
   margin-inline-start: auto;
 }
 .ray button {
+  padding: var(--action-padding);
   color: var(--violet);
   font-size: inherit;
   min-height: 34px;
@@ -1929,7 +2107,7 @@ summary:active {
   grid-template-columns: repeat(4, minmax(0, 1fr));
   grid-template-rows: repeat(4, minmax(175px, auto));
   gap: 1px;
-  border-radius: 16px;
+  border-radius: var(--chart-radius);
   overflow: hidden;
   border: 1px solid var(--edge);
   background: var(--edge);
@@ -2123,16 +2301,16 @@ summary:active {
 }
 @media (max-width: 480px) {
   .perspective {
-    padding-inline: 11px;
+    --inset: 11px;
+  }
+  .inspector form > button {
+    width: 100%;
   }
   .inspector label {
-    flex-basis: 118px;
+    flex-basis: 108px;
   }
   .inspector :is([data-tool='time'], [data-tool='both']) label {
     flex-basis: 100%;
-  }
-  .inspector button {
-    flex: auto;
   }
 }
 @media print {

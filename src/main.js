@@ -1,3 +1,4 @@
+import { profilesOnDevice, storeBirth, fillBirth } from './profiles-local.js'
 import { board, starReading, peersPanel } from './board.js'
 import { structureSummary } from './star-frame.js'
 import { partnerPanel, timePanel, timeResult, solarPanel, referencePanel, inspect } from './inspection.js'
@@ -34,7 +35,8 @@ const small = (i, a, label) =>
   `<button type="button" class="small" aria-label="${label}" title="${label}" data-do="${a}">${icon(i)}</button>`
 let dense = false,
   moment = null
-let beforeEdit = 0,
+let savedId,
+  beforeEdit = 0,
   b,
   c,
   mi = 0,
@@ -53,8 +55,8 @@ const topicButton = (item, i) =>
 function shell() {
   $('header').innerHTML =
     `<div class="bar"><div class="brand">${mark(42)}星序<span>紫微斗數</span></div><nav aria-label="工具"><button type="button" class="navtext" data-do="books" aria-label="典籍與方法" aria-haspopup="dialog">${icon('book')}<span>典籍與方法</span></button>${view === 'home' ? small('help', 'help', '使用說明') : small('print', 'print', '列印或儲存 PDF')}${view === 'home' ? '' : pill(icon('plus') + '新命盤', 'new', 'outline')}</nav></div>`
-  $('footer').innerHTML =
-    `<span>星序　紫微斗數</span><span>傳統命理僅供自我探索，請依實際情況做決定。</span>${pill('使用說明', 'help', 'navtext')}`
+  $('footer').hidden = view === 'home'
+  $('footer').innerHTML = `<span>星序　紫微斗數</span>${pill('使用說明', 'help', 'navtext')}`
   document.body.className = view
 }
 function home() {
@@ -62,18 +64,18 @@ function home() {
   shell()
   const f = fields
   app.innerHTML = `<section class="welcome">
- <div class="intro">${sky()}
- <h1>探索你的<span>紫微命盤</span></h1>
- <p>從性格到每月運勢，選個想了解的主題。</p>
+ <div class="intro">
+ ${sky()}
+ <h1>紫微命盤解析</h1>
  <div class="startTopics" role="toolbar" aria-label="解析主題">${topics
    .slice(0, editing ? topics.length : 5)
    .map(topicButton)
    .join('')}</div>
  </div>
- <form class="sheet" autocomplete="off">
- <div class="formtop"><h2>${editing ? '編輯' : '填寫'}出生資料</h2>${editing ? pill('取消', 'cancel', 'navtext') : ''}</div>
+ <div class="birthEntry"><form class="sheet" autocomplete="off">
+ <div class="formtop"><h2>${editing ? '編輯' : ''}出生資料</h2><label class="saveBirth"><input type="checkbox" id="saveBirth" ${editing && savedId ? 'checked' : ''}>儲存於本機</label>${editing ? pill('取消', 'cancel', 'navtext') : ''}</div>
  <div class="duo">
- <label>稱呼 <span class="muted">選填</span><input name="name" value="${esc(f.name || '')}" maxlength="32" placeholder="怎麼稱呼你？"></label>
+ <label>稱呼 <span class="muted">選填</span><input name="name" value="${esc(f.name || '')}" maxlength="32"></label>
  <fieldset><legend>性別</legend><div class="radios">${['男', '女'].map((g) => `<label><input type="radio" name="gender" value="${g}" ${f.gender === g ? 'checked' : ''} required><span>${g}</span></label>`).join('')}</div></fieldset></div>
  <fieldset aria-label="出生日期"><div class="labelrow"><span>出生日期</span><div class="switch">${['西曆', '農曆'].map((s, i) => `<label><input type="radio" name="calendar" value="${i ? 'lunar' : 'solar'}" ${(!!f.calendar && f.calendar !== 'solar') === !!i ? 'checked' : ''}><span>${s}</span></label>`).join('')}</div></div>
  <div class="datecols">
@@ -86,8 +88,7 @@ function home() {
  </fieldset>
  <div id="err" role="alert"></div>
  <button class="primary" type="submit">${editing ? '更新解析' : t ? '查看' + topics[t][0] + '解析' : '開始解析'}</button>
- <p class="private">${icon('lock', 14)} 出生資料僅在本機運算，不上傳或儲存</p>
- </form></section>`
+ </form><div class="savedBirths" role="group" aria-label="已儲存的命盤"></div></div></section>`
   setTabStops()
   const form = $('form')
   function inputs() {
@@ -102,11 +103,51 @@ function home() {
       if (i) opt.textContent = lunar ? months[i - 1] : i + ' 月'
     })
   }
+  const save = $('#saveBirth')
+  const list = $('.savedBirths')
+  let loading
+  function showSaved() {
+    if (editing) return
+    list.replaceChildren()
+    const names = new Map()
+    for (const { id, data } of profilesOnDevice()) {
+      const name = data.name.trim() || '我的命盤'
+      const count = (names.get(name) || 0) + 1
+      names.set(name, count)
+      const label = count === 1 ? name : name + ' (' + count + ')'
+      const item = document.createElement('div')
+      item.innerHTML = '<button type="button"></button><button type="button">' + icon('x', 16) + '</button>'
+      const [open, remove] = item.children
+      open.textContent = label
+      open.onclick = () => {
+        fillBirth(form, data)
+        inputs()
+        save.checked = false
+        loading = id
+        form.requestSubmit()
+        loading = undefined
+      }
+      remove.setAttribute('aria-label', '刪除「' + label + '」')
+      remove.onclick = () => {
+        if (!confirm('從此瀏覽器刪除「' + label + '」的出生資料？')) return
+        try {
+          localStorage.removeItem(id)
+          item.remove()
+        } catch {
+          $('#err').textContent = '無法刪除，請檢查瀏覽器儲存設定。'
+        }
+      }
+      list.append(item)
+    }
+  }
+  showSaved()
   form.addEventListener('change', inputs)
   inputs()
   form.addEventListener('submit', (e) => {
     e.preventDefault()
+    $('#err').textContent = ''
     const v = Object.fromEntries(new FormData(form))
+    if (v.calendar !== 'lunar') delete v.leap
     try {
       const time = v.format === 'slot' ? pad(Math.min(+v.slot * 2, 23)) + ':00' : pad(v.hr) + ':' + pad(v.min)
       const data = birth({
@@ -119,6 +160,13 @@ function home() {
         calendar: v.calendar === 'lunar' && v.leap ? 'leap' : v.calendar,
       })
       if (data.solar > today()) throw Error('出生日期不能晚於今天。')
+      if (save.checked) {
+        try {
+          savedId = storeBirth(v, editing ? savedId : undefined)
+        } catch {
+          throw Error('無法儲存。請檢查瀏覽器設定，或取消勾選後繼續。')
+        }
+      } else savedId = loading
       moment = null
       dense = false
       fields = v
@@ -217,7 +265,7 @@ function evidence(lines) {
   return lines
     .map(
       (line) =>
-        `<div class="finding"><h4>${line.head}</h4><p>${line.text}</p><details><summary><span>${line.kind}</span> 查看依據</summary><div>${line.proof}<br>${citation(line.ref)}</div></details></div>`,
+        `<div class="finding"><h4>${line.head}</h4><p>${line.text}</p><details><summary><span>${line.kind}</span><span class="proofAction">查看依據</span></summary><div>${line.proof}<br>${citation(line.ref)}</div></details></div>`,
     )
     .join('')
 }
@@ -644,7 +692,7 @@ function openDialog(k) {
  <h4>先選你想了解的主題</h4><p>可以先看總覽，或選「考運」直達考試分析。輸入西曆或農曆生日和出生時間，選擇傳統排盤用的性別。只知道時辰時，可以切換為「時辰」。</p>
  <h4>怎麼看現在走到哪裡？</h4><p>開盤時依你的裝置日期（${today()}）選取當下的農曆年和月份。大限代表約十年的階段，依虛歲計算。流年於農曆正月初一更換。上方可改選年份，按「今天」復原。</p>
  <h4>查看細節</h4><p>選「逐月分析」可切換月份，「全年月曆」可比較整年。命盤頁能切換大限、流年及流月，點選任一宮看主星、對宮及飛化。</p>
- <h4>隱私與儲存</h4><p>不會把輸入寫入網址、伺服器或瀏覽器儲存空間。重新整理即清除。需要保留時，用列印按鈕另存目前頁面的 PDF。</p>`
+ <h4>隱私與儲存</h4><p>勾選「儲存於本機」後，稱呼、性別、出生日期與時間會保存在此瀏覽器。共用裝置上的其他使用者也能開啟。可在首頁按稱呼旁的 × 刪除。未勾選時不會新增或覆寫紀錄。</p>`
  }
  `
   dialog.showModal()
@@ -659,6 +707,7 @@ document.addEventListener('click', (e) => {
   if (action === 'books' || action === 'help') return openDialog(action)
   if (action === 'print') return window.print()
   if (action === 'new') {
+    savedId = undefined
     fields = {}
     b = c = null
     t = 0
