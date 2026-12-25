@@ -32,7 +32,8 @@ const chosen = (a, b) => (a === b ? ' selected' : '')
 const pill = (text, a, c = '') => `<button type="button" class="${c}" data-do="${a}">${text}</button>`
 const small = (i, a, label) =>
   `<button type="button" class="small" aria-label="${label}" title="${label}" data-do="${a}">${icon(i)}</button>`
-let dense = false,
+let skyPaused = false,
+  dense = false,
   moment = null
 let beforeEdit = 0,
   b,
@@ -53,8 +54,8 @@ const topicButton = (item, i) =>
 function shell() {
   $('header').innerHTML =
     `<div class="bar"><div class="brand">${mark(42)}星序<span>紫微斗數</span></div><nav aria-label="工具"><button type="button" class="navtext" data-do="books" aria-label="典籍與方法" aria-haspopup="dialog">${icon('book')}<span>典籍與方法</span></button>${view === 'home' ? small('help', 'help', '使用說明') : small('print', 'print', '列印或儲存 PDF')}${view === 'home' ? '' : pill(icon('plus') + '新命盤', 'new', 'outline')}</nav></div>`
-  $('footer').innerHTML =
-    `<span>星序　紫微斗數</span><span>傳統命理僅供自我探索，請依實際情況做決定。</span>${pill('使用說明', 'help', 'navtext')}`
+  $('footer').hidden = view === 'home'
+  $('footer').innerHTML = `<span>星序　紫微斗數</span>${pill('使用說明', 'help', 'navtext')}`
   document.body.className = view
 }
 function home() {
@@ -62,18 +63,18 @@ function home() {
   shell()
   const f = fields
   app.innerHTML = `<section class="welcome">
- <div class="intro">${sky()}
- <h1>探索你的<span>紫微命盤</span></h1>
- <p>從性格到每月運勢，選個想了解的主題。</p>
+ <div class="intro">
+ <div class="orrery">${sky()}<button type="button" class="motion small"></button></div>
+ <h1>紫微命盤解析</h1>
  <div class="startTopics" role="toolbar" aria-label="解析主題">${topics
    .slice(0, editing ? topics.length : 5)
    .map(topicButton)
    .join('')}</div>
  </div>
  <form class="sheet" autocomplete="off">
- <div class="formtop"><h2>${editing ? '編輯' : '填寫'}出生資料</h2>${editing ? pill('取消', 'cancel', 'navtext') : ''}</div>
+ <div class="formtop"><h2>${editing ? '編輯' : ''}出生資料</h2>${editing ? pill('取消', 'cancel', 'navtext') : ''}</div>
  <div class="duo">
- <label>稱呼 <span class="muted">選填</span><input name="name" value="${esc(f.name || '')}" maxlength="32" placeholder="怎麼稱呼你？"></label>
+ <label>稱呼 <span class="muted">選填</span><input name="name" value="${esc(f.name || '')}" maxlength="32"></label>
  <fieldset><legend>性別</legend><div class="radios">${['男', '女'].map((g) => `<label><input type="radio" name="gender" value="${g}" ${f.gender === g ? 'checked' : ''} required><span>${g}</span></label>`).join('')}</div></fieldset></div>
  <fieldset aria-label="出生日期"><div class="labelrow"><span>出生日期</span><div class="switch">${['西曆', '農曆'].map((s, i) => `<label><input type="radio" name="calendar" value="${i ? 'lunar' : 'solar'}" ${(!!f.calendar && f.calendar !== 'solar') === !!i ? 'checked' : ''}><span>${s}</span></label>`).join('')}</div></div>
  <div class="datecols">
@@ -86,8 +87,19 @@ function home() {
  </fieldset>
  <div id="err" role="alert"></div>
  <button class="primary" type="submit">${editing ? '更新解析' : t ? '查看' + topics[t][0] + '解析' : '開始解析'}</button>
- <p class="private">${icon('lock', 14)} 出生資料僅在本機運算，不上傳或儲存</p>
  </form></section>`
+  const motion = $('.motion')
+  function updateMotion() {
+    motion.parentElement.classList.toggle('paused', skyPaused)
+    motion.title = skyPaused ? '播放星盤動畫' : '暫停星盤動畫'
+    motion.setAttribute('aria-label', motion.title)
+    motion.innerHTML = icon(skyPaused ? 'play' : 'pause')
+  }
+  motion.onclick = () => {
+    skyPaused = !skyPaused
+    updateMotion()
+  }
+  updateMotion()
   setTabStops()
   const form = $('form')
   function inputs() {
