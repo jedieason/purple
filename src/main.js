@@ -20,6 +20,7 @@ import { topics, trend, linked, exam, flights, palaceRead, timing, origin, row }
 import { focusText, keywords, profiles } from './stars.js'
 import { books, citation, flightDB } from './library.js'
 import { icon, sky } from './visual.js'
+import { scrollToSection, setTabStops, updateShortcut } from './navigation.js'
 const $ = (q) => document.querySelector(q),
   app = $('#app'),
   dialog = $('dialog')
@@ -52,13 +53,15 @@ let beforeEdit = 0,
   fields = {},
   clockDate = today(),
   follow = true
+const mark = (size, cls = '') =>
+  `<img class="${cls}" src="./mark.png" width="${size}" height="${size}" alt="">`
 const topicButton = (item, i) =>
-  `<button type="button" class="topic ${i === t ? 'selected' : ''}" aria-pressed="${i === t}" data-do="topic.${i}">${icon(item[3], 19)}${item[0]}</button>`
+  `<button type="button" class="topic ${i === t ? 'selected' : ''}" aria-pressed="${i === t}" data-do="topic.${i}">${icon(i === 0 ? 'compass' : item[3], 19)}${item[0]}</button>`
 function shell() {
   $('header').innerHTML =
-    `<div class="bar"><div class="brand"><img src="./mark.svg" width="36" height="36" alt="">星序<span>紫微斗數</span></div><nav>${pill(icon('book') + '<span>典籍與方法</span>', 'books', 'navtext')}${view === 'home' ? small('help', 'help', '使用說明') : small('print', 'print', '列印或儲存 PDF')}${view === 'home' ? '' : pill(icon('plus') + '新命盤', 'new', 'outline')}</nav></div>`
+    `<div class="bar"><div class="brand">${mark(42)}星序<span>紫微斗數</span></div><nav aria-label="工具"><button type="button" class="navtext" data-do="books" aria-label="典籍與方法" aria-haspopup="dialog">${icon('book')}<span>典籍與方法</span></button>${view === 'home' ? small('help', 'help', '使用說明') : small('print', 'print', '列印或儲存 PDF')}${view === 'home' ? '' : pill(icon('plus') + '新命盤', 'new', 'outline')}</nav></div>`
   $('footer').innerHTML =
-    `<span>星序 · 紫微斗數</span><span>傳統命理僅供自我探索，請依實際情況做決定。</span>${pill('使用說明', 'help', 'navtext')}`
+    `<span>星序　紫微斗數</span><span>傳統命理僅供自我探索，請依實際情況做決定。</span>${pill('使用說明', 'help', 'navtext')}`
   document.body.className = view
 }
 function home() {
@@ -68,27 +71,31 @@ function home() {
   app.innerHTML = `<section class="welcome">
  <div class="intro">${sky()}
  <h1>探索你的<span>紫微命盤</span></h1>
- <p>從性格特質到每月運勢，選一個你在意的主題。</p>
- <div class="startTopics">${[0, 1, 2, 3, 4].map((i) => topicButton(topics[i], i)).join('')}</div>
+ <p>從性格到每月運勢，選個想了解的主題。</p>
+ <div class="startTopics" role="toolbar" aria-label="解析主題">${topics
+   .slice(0, editing ? topics.length : 5)
+   .map(topicButton)
+   .join('')}</div>
  </div>
  <form class="sheet" autocomplete="off">
  <div class="formtop"><h2>${editing ? '編輯' : '填寫'}出生資料</h2>${editing ? pill('取消', 'cancel', 'navtext') : ''}</div>
  <div class="duo">
  <label>稱呼 <span class="muted">選填</span><input name="name" value="${esc(f.name || '')}" maxlength="32" placeholder="怎麼稱呼你？"></label>
  <fieldset><legend>性別</legend><div class="radios">${['男', '女'].map((g) => `<label><input type="radio" name="gender" value="${g}" ${f.gender === g ? 'checked' : ''} required><span>${g}</span></label>`).join('')}</div></fieldset></div>
- <fieldset><div class="labelrow"><span>出生日期</span><div class="switch">${['西曆', '農曆'].map((s, i) => `<label><input type="radio" name="calendar" value="${i ? 'lunar' : 'solar'}" ${(!!f.calendar && f.calendar !== 'solar') === !!i ? 'checked' : ''}><span>${s}</span></label>`).join('')}</div></div>
+ <fieldset aria-label="出生日期"><div class="labelrow"><span>出生日期</span><div class="switch">${['西曆', '農曆'].map((s, i) => `<label><input type="radio" name="calendar" value="${i ? 'lunar' : 'solar'}" ${(!!f.calendar && f.calendar !== 'solar') === !!i ? 'checked' : ''}><span>${s}</span></label>`).join('')}</div></div>
  <div class="datecols">
  <input aria-label="出生年" type="text" name="y" inputmode="numeric" placeholder="年 YYYY" pattern="[0-9]{4}" maxlength="4" required value="${f.y || ''}">
  ${select('m', '月', 12, f.m, (i) => i + ' 月')}${select('d', '日', 31, f.d, (i) => i + ' 日')}</div>
  <label class="leap" hidden><input type="checkbox" name="leap" ${f.leap ? 'checked' : ''}>這是閏月</label></fieldset>
- <fieldset><div class="labelrow"><span>出生時間</span><div class="switch">${['時分', '時辰'].map((s, i) => `<label><input type="radio" name="format" value="${i ? 'slot' : 'time'}" ${!!i === (f.format === 'slot') ? 'checked' : ''}><span>${s}</span></label>`).join('')}</div></div>
- <div class="two time">${select('hr', '時（24 小時制）', 24, f.hr, (i) => pad(i) + ' 時', 0)}${select('min', '分', 60, f.min, (i) => pad(i) + ' 分', 0)}</div>
+ <fieldset aria-label="出生時間"><div class="labelrow"><span>出生時間</span><div class="switch">${['時分', '時辰'].map((s, i) => `<label><input type="radio" name="format" value="${i ? 'slot' : 'time'}" ${!!i === (f.format === 'slot') ? 'checked' : ''}><span>${s}</span></label>`).join('')}</div></div>
+ <div class="two time">${select('hr', '時（24h）', 24, f.hr, (i) => pad(i) + ' 時', 0)}${select('min', '分', 60, f.min, (i) => pad(i) + ' 分', 0)}</div>
  <div class="slot">${select('slot', '選擇出生時辰', 13, f.slot, (i) => (i === 0 ? '早子時　00:00 – 00:59' : i === 12 ? '晚子時　23:00 – 23:59' : '子丑寅卯辰巳午未申酉戌亥'[i] + '時　' + pad(i * 2 - 1) + ':00 – ' + pad(i * 2) + ':59'), 0)}</div>
  </fieldset>
  <div id="err" role="alert"></div>
- <button class="primary" type="submit">${editing ? '更新解析' : t ? '查看' + topics[t][0] + '解析' : '開始解析'} ${icon('arrow', 19)}</button>
- <p class="private">${icon('lock', 14)} 出生資料只在此裝置運算，不會上傳或儲存</p>
+ <button class="primary" type="submit">${editing ? '更新解析' : t ? '查看' + topics[t][0] + '解析' : '開始解析'}</button>
+ <p class="private">${icon('lock', 14)} 出生資料僅在本機運算，不上傳或儲存</p>
  </form></section>`
+  setTabStops()
   const form = $('form')
   function inputs() {
     const lunar = form.calendar.value === 'lunar'
@@ -132,7 +139,8 @@ function home() {
   })
 }
 function select(name, placeholder, n, value, format, offset = 1) {
-  return `<div class="select"><select required name="${name}" aria-label="${placeholder}"><option value="" disabled ${value == null || value === '' ? 'selected' : ''}>${placeholder}</option>${seq(n, (i) => `<option value="${i + offset}"${chosen(value, String(i + offset))}>${format(i + offset)}</option>`)}</select>${icon('down', 16)}</div>`
+  const label = { m: '出生月', d: '出生日', hr: '出生時（24 小時制）', min: '出生分' }[name] || placeholder
+  return `<div class="select"><select required name="${name}" aria-label="${label}"><option value="" disabled ${value == null || value === '' ? 'selected' : ''}>${placeholder}</option>${seq(n, (i) => `<option value="${i + offset}"${chosen(value, String(i + offset))}>${format(i + offset)}</option>`)}</select>${icon('down', 16)}</div>`
 }
 function setNow() {
   clockDate = today()
@@ -154,16 +162,28 @@ function yearNav() {
  <div class="select"><select aria-label="選擇流年" id="year">${seq(b.lastYear - b.lunarYear + 1, (i) => `<option value="${i + b.lunarYear}"${chosen(c.y, i + b.lunarYear)}>${c.y === i + b.lunarYear ? yearText() : i + b.lunarYear + ' 年 · ' + (i + 1) + ' 歲'}</option>`)}</select>${icon('down', 15)}</div>
  ${small('next', 'next', '下一流年').replace('<button', '<button ' + (c.y === b.lastYear ? 'disabled' : ''))}${yearOf(new Date()) <= b.lastYear ? pill('今天', 'now', 'now') : ''}</div>`
 }
-function reportTop() {
-  return `<div class="topline"><div class="person"><div class="avatar">${icon('spark', 23)}</div><div><h2>${esc(b.name) || '我的命盤'} ${small('edit', 'edit', '編輯出生資料')}</h2><small>${b.solar.replaceAll('-', ' / ')}　${fields.format === 'slot' ? '子丑寅卯辰巳午未申酉戌亥子'[b.slot] + '時' : b.time} · ${b.gender} · ${b.group}</small></div></div>${yearNav()}</div>
- ${yearOf(new Date()) > b.lastYear ? '<p class="notice">今天已超出這張命盤的十二大限，請從上方選擇要回顧的流年。</p>' : ''}
- <div class="tabs" id="topTabs">${pill(icon('spark') + '主題解析', 'read', view === 'report' ? 'on' : '')}${pill(icon('grid') + '十二宮命盤', 'chart', view === 'chart' ? 'on' : '')}</div>`
+function viewTab(action, glyph, label, active) {
+  return `<button role="tab" id="tab-${action}" aria-controls="reading" aria-selected="${active}" data-do="${action}">${icon(glyph)}${label}</button>`
 }
-function render(toTop = false) {
+function reportTop() {
+  return `<div class="topline"><div class="person">${mark(52, 'avatar')}<div><h2>${esc(b.name) || '我的命盤'} ${small('edit', 'edit', '編輯出生資料')}</h2><small>${b.solar.replaceAll('-', '/')}　${fields.format === 'slot' ? '子丑寅卯辰巳午未申酉戌亥子'[b.slot] + '時' : b.time}　${b.gender}　${b.group}</small></div></div>${yearNav()}</div>
+ ${yearOf(new Date()) > b.lastYear ? '<p class="notice">今天已超出這張命盤的十二大限，請從上方選擇要回顧的流年。</p>' : ''}
+ <div class="tabs" id="topTabs" role="tablist" aria-label="命盤檢視">${viewTab('read', 'list', '主題解析', view === 'report')}${viewTab('chart', 'grid', '十二宮命盤', view === 'chart')}</div>`
+}
+function render(toTop = false, focus) {
+  const previous = document.activeElement
+  const action = previous.dataset.do
+  const chartOpen = view === 'chart'
   shell()
-  app.innerHTML = `<div class="workspace">${reportTop()}${view === 'chart' ? chart() : report()}</div>`
+  app.innerHTML = `<div class="workspace">${reportTop()}<div role="tabpanel" id="reading" aria-labelledby="tab-${chartOpen ? 'chart' : 'read'}">${chartOpen ? chart() : report()}</div></div>`
+  setTabStops()
   if (toTop) window.scrollTo(0, 0)
   $('#year').onchange = (e) => changeYear(+e.target.value)
+  const target = focus ? $(focus) : action ? $(`[data-do="${action}"]:not(:disabled)`) : null
+  if (target) target.focus({ preventScroll: true })
+  else if (previous.id === 'year' || action === 'prev' || action === 'next') $('#year').focus()
+  else if (toTop) $('[role="tab"][aria-selected="true"]').focus({ preventScroll: true })
+  updateShortcut()
 }
 function changeYear(y) {
   const prev = current()
@@ -178,7 +198,7 @@ function evidence(lines) {
   return lines
     .map(
       (line) =>
-        `<div class="finding"><h4>${line.head}</h4><p>${line.text}</p><details><summary>${icon('book', 14)} ${line.kind} · 查看依據</summary><div>${line.proof}<br>${citation(line.ref)}</div></details></div>`,
+        `<div class="finding"><h4>${line.head}</h4><p>${line.text}</p><details><summary><span>${line.kind}</span> 查看依據</summary><div>${line.proof}<br>${citation(line.ref)}</div></details></div>`,
     )
     .join('')
 }
@@ -274,7 +294,7 @@ function timeBlock(layer) {
   const rest = tr.detail.filter((e) => e.id !== 'touch-' + tr.focus.k)
   return `<section class="card" id="${id}">
  <div class="cardhead"><h3>${title}</h3>${inDate(layer) ? '<span class="live">本月</span>' : ''}</div>
- <div class="dateline">${periodLabel} · ${isD ? '大限' : isY ? '流年' : '流月'}命宮在本命${sub(layer)}</div>
+ <div class="dateline"><span>${periodLabel}</span><span>${isD ? '大限' : isY ? '流年' : '流月'}命宮在本命${sub(layer)}</span></div>
  ${!isD && !isY ? monthMenu() : ''}
  <div class="lead"><strong>${!isD && !isY ? l.heading : tr.head}</strong><p>${tr.line}</p>
  ${isD || isY ? '<p>' + l.context + '</p>' : ''}
@@ -282,13 +302,13 @@ function timeBlock(layer) {
  <details class="reason"><summary>${icon('book', 14)} 本段的宮位關係</summary><p>${l.proof}。參考${citation('B147–148')}與${citation('C477–485')}，本段為生活應用。</p></details>
  ${isD || isY ? matched(isD ? 'decade' : 'year') : ''}
  ${evidence(lines)}
- <div class="tip">${icon('spark', 17)}<div><b>試試這樣做</b><p>${isD || isY ? tr.tip : l.practice}</p></div></div>
+ <div class="tip"><b>試試這樣做</b><p>${isD || isY ? tr.tip : l.practice}</p></div>
  ${rest.length ? `<details class="expand"><summary>其他相關面向（${rest.length}） ${icon('down', 16)}</summary>${evidence(rest)}</details>` : ''}
  ${layerMore(layer, tr)}${isD ? decadeOverview() : ''}
  </section>`
 }
 function monthMenu() {
-  return `<div class="months">${c.timeline.map((m, i) => `<button class="${mi === i ? 'selected' : ''} ${inDate(m) ? 'this' : ''}" aria-pressed="${mi === i}" data-do="month.${i}">${m.name}<small>${m.date.slice(5).replace('-', '/')}</small></button>`).join('')}</div>`
+  return `<div class="months" role="toolbar" aria-label="選擇流月">${c.timeline.map((m, i) => `<button class="${mi === i ? 'selected' : ''} ${inDate(m) ? 'this' : ''}" aria-pressed="${mi === i}" ${inDate(m) ? 'aria-current="date"' : ''} data-do="month.${i}">${m.name}<small>${m.date.slice(5).replace('-', '/')}</small></button>`).join('')}</div>`
 }
 function foundational() {
   const r = topics[t][2],
@@ -347,17 +367,17 @@ function quick() {
         ? p.main.map((st) => profiles[st][1]).join('，')
         : '從你和環境的關係看個性'
   const line = lead ? lead.text : t ? s.line : palaceRead(b, b.natal.pos)[0].text
-  return `<div class="summary"><div class="orb"></div><div class="over">${icon(topics[t][3], 19)} ${label} · ${follow ? '今天 ' + today().replaceAll('-', '/') : c.y + ' 年'}</div>
+  return `<div class="summary"><div class="over">${label}<small>${follow ? '今天 ' + today().replaceAll('-', '/') : c.y + ' 年'}</small></div>
  <h1>${headline}</h1><p>${line}</p>
  ${t === 1 ? '<small>考運看準備與臨場表現，無法預測分數或保證錄取。</small>' : ''}
  <div class="anchors">${[
-   [c.decade ? '大限 ' + decadeText() : '尚未起限', sub(c.decade), 'decade'],
-   ['流年 ' + c.year.stem + branches[c.year.pos], sub(c.year), 'yearly'],
-   ['流月 ' + m.name, sub(m), 'monthly'],
+   ['大限', c.decade ? decadeText() : '虛歲 ' + c.age + ' 歲', sub(c.decade), 'decade'],
+   ['流年', c.year.stem + branches[c.year.pos], sub(c.year), 'yearly'],
+   ['流月', m.name, sub(m), 'monthly'],
  ]
    .map(
-     ([l, a, k]) =>
-       `<button data-do="scroll.${k}"><small>${l}</small><strong>${a}${icon('down', 14)}</strong></button>`,
+     ([label, value, palace, id]) =>
+       `<button data-do="scroll.${id}"><small>${label} <span>${value}</span></small><strong>${palace}</strong></button>`,
    )
    .join('')}</div></div>`
 }
@@ -389,7 +409,7 @@ function examGuide() {
     '</p></details>'
   if (!picks.length) return '<section class="card"><h3>學習與表達</h3>' + letters + '</section>'
   return `<section class="card"><h3>備考月曆</h3><p class="note">按四化在命宮、官祿宮和父母宮的落點，各挑一個月作為練習示例。這些月份可以點選，不代表錄取機率。</p>
- <div class="picks">${picks.map((x) => pill('<span>' + x.name + '</span><div>' + x.label + '<small>' + x.why + '</small></div>' + icon('next', 15), 'jump.' + x.i)).join('')}</div>${letters}</section>`
+ <div class="picks">${picks.map((x) => pill('<span>' + x.name + '</span><span>' + x.label + '<small>' + x.why + '</small></span>' + icon('next', 15), 'jump.' + x.i)).join('')}</div>${letters}</section>`
 }
 function decadeOverview() {
   return `<details class="expand"><summary>比較這十年的${t ? topics[t][0] : '主題'} ${icon('down', 16)}</summary><div id="ten"></div></details>`
@@ -426,9 +446,9 @@ document.addEventListener(
   true,
 )
 function report() {
-  return `<div class="layout"><aside><div class="side"><h3>探索主題</h3><div class="choices">${topics.map(topicButton).join('')}</div></div></aside>
+  return `<div class="layout"><aside><div class="side"><h3>探索主題</h3><div class="choices" role="toolbar" aria-label="探索主題">${topics.map(topicButton).join('')}</div></div></aside>
  <article>${quick()}
- <div class="shortcut">${[
+ <nav class="shortcut" aria-label="解析段落">${[
    ['natal', '本命'],
    ['decade', '大限'],
    ['yearly', '流年'],
@@ -436,12 +456,12 @@ function report() {
    ['all', '全年月曆'],
  ]
    .map(([k, n]) => pill(n, 'scroll.' + k))
-   .join('')}</div>
+   .join('')}${small('up', 'scroll.topTabs', '返回主題選單')}</nav>
  ${t === 1 ? examGuide() : ''}${t === 0 ? foundational() : ''}${c.decade ? timeBlock(c.decade) : '<section id="decade" class="card">尚未進入第一大限，以下顯示流年和流月。</section>'}
  ${timeBlock(c.year)}${timeBlock(current())}
  <section class="card" id="all"><h3>${c.y} 年逐月看${t ? topics[t][0] : '運勢'}</h3><p class="note">農曆月份下方為西曆起日。選擇月份查看完整解析。</p><div class="monthlist">${c.timeline.map((m, i) => `<button data-do="jump.${i}" class="${i === mi ? 'active' : ''}"><span>${m.name}<small>${m.date.slice(5).replace('-', '/')} 起</small></span><span>${lens(c, t, m).heading}<small>流月命宮在${sub(m)} · ${m.stem}${m.branch}</small></span>${icon('next', 16)}</button>`).join('')}</div></section>
  ${t ? foundational() : ''}
- ${pill(icon('grid') + ' 開啟十二宮命盤', 'chart', 'outline end')}</article></div>${pill(icon('prev', 16) + '主題', 'scroll.topTabs', 'backtop')}`
+ ${pill(icon('grid') + ' 開啟十二宮命盤', 'chart', 'outline end')}</article></div>`
 }
 function chart() {
   const p = b.palaces[pos],
@@ -465,37 +485,38 @@ function chart() {
   const supported = topics.findIndex((topic, i) => i !== 1 && topic[2] === r)
   const overlay = layer !== b.natal
   const [links, related] = [[4, 8, 6].map((k) => mod(pos + k)), flights(b, b.natal, r)]
-  return `${pill(icon('prev', 16) + '命盤', 'scroll.topTabs', 'backtop')}<div class="chartLayout"><div class="chartLeft">
- <div class="layers">${Object.entries(modes)
+  return `<div class="chartLayout"><div class="chartLeft">
+ <div class="layers" role="toolbar" aria-label="命盤層次">${Object.entries(modes)
    .filter(([, v]) => v)
-   .map(([k, v]) =>
-     pill(k === 'month' ? '流月 · ' + current().name : v.name, 'layer.' + k, v === layer ? 'selected' : ''),
+   .map(
+     ([k, v]) =>
+       `<button data-do="layer.${k}" aria-pressed="${v === layer}">${k === 'month' ? '流月 ' + current().name : v.name}</button>`,
    )
    .join('')}</div>
  ${mode === 'month' ? monthMenu() : ''}
- <div class="grid">
+ <div class="grid" role="toolbar" aria-label="十二宮">
  ${b.palaces
    .map((x, i) => {
      const f = layer.fly.filter((e) => e.pos === i)
      return `<button data-do="go.${i}" aria-label="${full(x.role)} ${x.label}" aria-pressed="${pos === i}" class="cell ${pos === i ? 'active' : links.includes(i) ? 'link' : ''}" style="grid-column:${coords[i][0]};grid-row:${coords[i][1]}"><span><b>${roles[x.role]}</b><small>${x.label}</small></span>
-   <strong>${x.main.join(' ') || '空宮'}</strong>
+   <strong>${x.main.map((name) => `<span>${name}</span>`).join(' ') || '空宮'}</strong>
    <span class="symbols">${x.body ? '<b class="body">身</b>' : ''}${f.map((e) => `<b class="m${e.k}">${e.mark}</b>`).join('')}</span>
    <small>${overlay ? (mode === 'decade' ? '大' : mode === 'year' ? '年' : '月') + roles[roleOf(layer, i)] : x.range.join('–')}</small></button>`
    })
    .join('')}
- <div class="center"><img src="./mark.svg" alt="" width="33"><h3>${b.group}</h3><p>${b.yearGZ}年 · ${b.gender} · 虛歲 ${c.age}</p><p>命主 ${b.soul}　身主 ${b.body}</p><small>${layer.name}命宮在${branches[layer.pos]}</small></div></div>
+ <div class="center">${mark(44)}<h3>${b.group}</h3><p>${b.yearGZ}年　${b.gender}　虛歲 ${c.age}</p><p><span>命主 ${b.soul}</span> <span>身主 ${b.body}</span></p><small>${layer.name}命宮在${branches[layer.pos]}</small></div></div>
  <p class="note legend">點選宮位閱讀解析，淺紫色標示三方四正。<br>宮名固定為本命，四化及下方宮名隨選取層次切換。</p>
  <details class="card facts"><summary>出生資料與四柱 ${icon('down')}</summary>
  <p>西曆　${b.solar}　${fields.format === 'slot' ? '子丑寅卯辰巳午未申酉戌亥子'[b.slot] + '時' : b.time}</p><p>農曆　${b.lunar}${b.slot === 12 ? '（晚子時按次日排盤）' : ''}</p><p>八字　${b.bazi}</p><p>命主　${b.soul}　身主　${b.body}</p>
- <p>生年四化</p>${badges(b.natal)}<p>當前檢視　${yearText()} · ${current().name}</p>
+ <p>生年四化</p>${badges(b.natal)}<p>當前檢視　${yearText()}　${current().name}</p>
  ${[c.decade, c.year, current()]
    .filter(Boolean)
    .map((g) => `<p>${g.name}命宮在本命${sub(g)}　${g.stem}干</p>${badges(g)}`)
    .join('')}</details></div>
  <section class="card palace" id="palace">
- <div class="cardhead"><h3>${full(r)} · ${p.label} ${p.body ? '（身宮）' : ''}</h3>${supported >= 0 ? pill('看' + topics[supported][0] + icon('next', 14), 'topic.' + supported, 'text') : ''}</div>
+ <div class="cardhead">${small('up', 'scroll.topTabs', '返回十二宮命盤')}<h3>${full(r)} ${p.label} ${p.body ? '（身宮）' : ''}</h3>${supported >= 0 ? pill('看' + topics[supported][0] + icon('next', 14), 'topic.' + supported, 'text') : ''}</div>
  <p class="note">${focusText[r]}</p>
- <div class="related">${links.map((i, k) => pill((k === 2 ? '對宮' : '三合') + ' · ' + roles[b.palaces[i].role], 'go.' + i)).join('')}</div>
+ <div class="related">${links.map((i, k) => pill((k === 2 ? '對宮' : '三合') + ' ' + roles[b.palaces[i].role], 'go.' + i)).join('')}</div>
  <dl>${[
    ['主星', p.main],
    ['輔星', p.minor],
@@ -515,12 +536,12 @@ function chart() {
      : ''
  }
  ${evidence(palaceRead(b, pos))}
- <h4 class="flyTitle">${p.stem}干飛化 · 和其他宮位的關係</h4>
+ <h4 class="flyTitle">${p.stem}干飛化與其他宮位的關係</h4>
  ${related
    .map(
      (
        f,
-     ) => `<div class="fly"><button data-do="go.${f.pos}"><b class="m${f.k}">${f.mark}</b>${f.star} → ${f.pos === pos ? '自化' : full(f.dst)}${icon('next', 14)}</button>
+     ) => `<div class="fly"><button data-do="go.${f.pos}"><b class="m${f.k}">${f.mark}</b>${f.star} → ${f.pos === pos ? '自化' : full(f.dst)}</button>
  ${f.meta ? '<p>' + f.meta.text + '</p><small>' + citation(f.meta.ref) + '</small>' : '<small>' + (f.pos === pos ? '本宮自化' : '此組目前只列飛化位置') + ' · ' + citation('B61–62') + '</small>'}</div>`,
    )
    .join('')}
@@ -550,9 +571,7 @@ function openDialog(k) {
  }
  `
   dialog.showModal()
-}
-function scroll(id) {
-  document.getElementById(id)?.scrollIntoView({ block: 'start' })
+  dialog.scrollTop = 0
 }
 document.addEventListener('click', (e) => {
   const btn = e.target.closest('[data-do]')
@@ -569,6 +588,7 @@ document.addEventListener('click', (e) => {
     editing = false
     home()
     window.scrollTo(0, 0)
+    $('.topic.selected').focus({ preventScroll: true })
     return
   }
   if (action === 'edit') {
@@ -576,6 +596,7 @@ document.addEventListener('click', (e) => {
     editing = true
     home()
     window.scrollTo(0, 0)
+    $('[name="name"]').focus()
     return
   }
   if (action === 'cancel') {
@@ -585,23 +606,26 @@ document.addEventListener('click', (e) => {
     return render(true)
   }
   if (action === 'topic') {
+    if (t === i && view !== 'chart') return
     t = i
     if (view === 'home') {
       document.querySelectorAll('.topic').forEach((el, j) => {
         el.classList.toggle('selected', t === j)
         el.setAttribute('aria-pressed', t === j)
       })
-      $('.primary').innerHTML = (t ? '查看' + topics[t][0] + '解析' : '開始解析') + ' ' + icon('arrow', 19)
+      setTabStops()
+      if (editing) return
+      $('.primary').textContent = t ? '查看' + topics[t][0] + '解析' : '開始解析'
       return
     }
     pos = at(b.natal, topics[t][2])
     view = 'report'
-    return render(true)
+    return render(true, '.choices .selected')
   }
-  if (action === 'scroll') return scroll(arg)
+  if (action === 'scroll') return scrollToSection(arg)
   if (action === 'year') {
     changeYear(i)
-    return scroll('yearly')
+    return scrollToSection('yearly')
   }
   if (action === 'now') {
     setNow()
@@ -609,10 +633,12 @@ document.addEventListener('click', (e) => {
   }
   if (action === 'next' || action === 'prev') return changeYear(c.y + (action === 'next' ? 1 : -1))
   if (action === 'chart' || action === 'read') {
+    if (btn.getAttribute('aria-selected') === 'true') return
     view = action === 'chart' ? 'chart' : 'report'
-    return render(true)
+    return render(true, '[role="tab"][aria-selected="true"]')
   }
   if (action === 'layer') {
+    if (mode === arg) return
     mode = arg
     return render()
   }
@@ -620,12 +646,17 @@ document.addEventListener('click', (e) => {
     const already = view === 'chart'
     pos = i
     view = 'chart'
-    render()
-    if (already && matchMedia('(max-width: 850px)').matches) scroll('palace')
-    else scroll('app')
+    render(false, '.cell.active')
+    if (already && matchMedia('(max-width: 850px)').matches) scrollToSection('palace')
+    else if (!already) window.scrollTo(0, 0)
+    else {
+      if ($('#palace').getBoundingClientRect().top < 0) $('#palace').scrollIntoView()
+      $('.cell.active').scrollIntoView({ block: 'nearest' })
+    }
     return
   }
   if (action === 'jump' || action === 'month') {
+    if (action === 'month' && mi === i) return
     mi = i
     follow = inDate(current())
     if (view === 'chart') return render()
@@ -634,7 +665,10 @@ document.addEventListener('click', (e) => {
     document
       .querySelectorAll('#all .monthlist button')
       .forEach((el, j) => el.classList.toggle('active', j === mi))
-    if (action === 'jump') scroll('monthly')
+    setTabStops()
+    if (action === 'jump') scrollToSection('monthly')
+    else $('.months .selected').focus({ preventScroll: true })
+    updateShortcut()
   }
 })
 function refresh() {
@@ -646,7 +680,3 @@ function refresh() {
 document.addEventListener('visibilitychange', refresh)
 setInterval(refresh, 60000)
 home()
-
-document.addEventListener('scroll', () => document.body.classList.toggle('past', scrollY > 500), {
-  passive: true,
-})
