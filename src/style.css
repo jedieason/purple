@@ -1638,3 +1638,17 @@ dt {
     font-size: 12px;
   }
 }
+.pattern-list {
+  padding: 18px 0 8px;
+  margin-block: 15px;
+  border-block: 1px solid var(--line);
+}
+.pattern-list > h4 {
+  color: var(--violet);
+  margin: 0;
+  font-size: 0.88rem;
+  font-weight: 650;
+}
+.pattern-list .expand {
+  border: 0;
+}

@@ -1,17 +1,17 @@
+import { branches, stems, mod } from './cycle.js'
+export { branches, stems, mod } from './cycle.js'
+import { bookPositions, luAt, horseAt } from './placements.js'
 import { astro } from 'iztro'
 import { Solar, Lunar, LunarYear } from 'lunar-typescript'
 
 // 數字宮序始於命，與地支方向相反。位置 0 是寅，11 是丑。
 export const roles = '命宮 兄弟 夫妻 子女 財帛 疾厄 遷移 僕役 官祿 田宅 福德 父母'.split(' ')
 export const domains = '自我 手足 伴侶 子女 收支 身心 外出 交友 工作 居家 心境 師長'.split(' ')
-export const branches = '寅卯辰巳午未申酉戌亥子丑'
-export const stems = '甲乙丙丁戊己庚辛壬癸'
 export const marks = '祿權科忌'
 export const full = (i) => roles[i] + (i ? '宮' : '')
-export const mod = (n) => ((n % 12) + 12) % 12
 // 生年昌曲與流年昌曲均按年干查表。和依時辰排的本命昌曲分開。
 export function yearLetters(stem) {
-  const lu = branches.indexOf('寅卯巳午巳午申酉亥子'[stems.indexOf(stem)])
+  const lu = luAt(stem)
   return { chang: mod(lu + 3), qu: mod(lu - 3) }
 }
 export const at = (layer, role) => mod(layer.pos - role)
@@ -108,7 +108,16 @@ export function birth({ name = '', gender, y, m, d, calendar = 'solar', time }) 
     fly: fly(a.chineseDate[0]),
     ...yearLetters(a.chineseDate[0]),
   }
+  // 閏月下半依本網站的次月約定。另存書表供逐項對照，不修改排盤套件的星位。
+  const month = mod(lunarMonth - 1 + (isLeap && lunarDay > 15 ? 1 : 0)) + 1
+  const book = bookPositions(a.chineseDate.slice(0, 2), month, lunarDay, slot, gender)
+  for (const key of ['命馬', '月馬', '白虎', '息神']) {
+    const i = book.stars[key]
+    stars[key] = i
+    if (key !== '命馬' && !palaces[i].other.includes(key)) palaces[i].other.push(key)
+  }
   return {
+    book,
     name: name.trim(),
     gender,
     time,
@@ -132,7 +141,7 @@ export function birth({ name = '', gender, y, m, d, calendar = 'solar', time }) 
     lastYear: lunarYear + Math.max(...palaces.map((p) => p.range[1])) - 1,
   }
 }
-export function period(b, y) {
+export function layers(b, y) {
   if (!Number.isInteger(y) || y < b.lunarYear || y > b.lastYear)
     throw Error('解析年份超出這張命盤的十二大限。')
   const age = y - b.lunarYear + 1
@@ -143,6 +152,11 @@ export function period(b, y) {
   const year = { name: '流年', pos, stem, fly: b.fly(stem), ...yearLetters(stem) }
   const first = mod(pos + mod(b.slot) + 1 - b.lunarMonth - (b.isLeap && b.lunarDay > 15 ? 1 : 0))
   year.dou = first
+  return { b, y, age, decade, year }
+}
+export function period(b, y) {
+  const { age, decade, year } = layers(b, y)
+  const first = year.dou
   const timeline = lunarMonths(y)
     .flatMap((row) => {
       const idx = Math.abs(row.n) - 1
@@ -156,6 +170,7 @@ export function period(b, y) {
           date: start,
           end,
           pos: mod(first + j),
+          horse: horseAt(branches[mod(j)]),
           fly: b.fly(s),
         }
       }

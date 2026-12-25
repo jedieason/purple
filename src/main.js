@@ -1,3 +1,5 @@
+import { natalJi } from './natal-ji.js'
+import { patterns } from './patterns.js'
 import { lens, moreRules, highlights } from './synthesis.js'
 import { combinations } from './interactions.js'
 import {
@@ -180,6 +182,49 @@ function evidence(lines) {
     )
     .join('')
 }
+const patternCache = new WeakMap()
+function matched(scope) {
+  if (!patternCache.has(c)) patternCache.set(c, patterns(c))
+  const hits = patternCache.get(c).filter((v) => !v.researchOnly && v.scope === scope && v.topics.includes(t))
+  if (!hits.length) return ''
+  const priority = (v) => {
+    if (
+      [
+        'salary.case',
+        'study.link',
+        'study.far',
+        'seven.team',
+        'seven.both',
+        'trio.interrupted',
+        'lu.harm',
+        'lu.break',
+        'vault.repeat',
+        'bow.year',
+        'pair.voice',
+      ].includes(v.id)
+    )
+      return -3
+    if (v.id === 'reverse.block' || v.id.startsWith('double.') || v.id === 'bow' || v.id === 'vault.open')
+      return -2
+    return v.state === 'exclude' ? -1 : v.id.startsWith('horse.') ? 3 : v.state === 'conditional' ? 2 : 0
+  }
+  hits.sort((a, b) => priority(a) - priority(b))
+  const rest = hits.slice(2)
+  return (
+    '<div class="pattern-list"><h4>格局與例外</h4>' +
+    evidence(hits.slice(0, 2)) +
+    (rest.length
+      ? '<details class="expand"><summary>再看 ' +
+        rest.length +
+        ' 項判斷 ' +
+        icon('down', 16) +
+        '</summary>' +
+        evidence(rest) +
+        '</details>'
+      : '') +
+    '</div>'
+  )
+}
 function badges(layer) {
   return `<div class="badges">${layer.fly.map((e) => `<span><b class="m${e.k}">${e.mark}</b>${e.star} <em>${roles[b.palaces[e.pos].role]}</em></span>`).join('')}</div>`
 }
@@ -235,6 +280,7 @@ function timeBlock(layer) {
  ${isD || isY ? '<p>' + l.context + '</p>' : ''}
  ${tr.events.length ? `<div class="from">${tr.detail.find((e) => e.id === 'touch-' + tr.focus.k).proof} · 延伸解讀</div>` : ''}</div>
  <details class="reason"><summary>${icon('book', 14)} 本段的宮位關係</summary><p>${l.proof}。參考${citation('B147–148')}與${citation('C477–485')}，本段為生活應用。</p></details>
+ ${isD || isY ? matched(isD ? 'decade' : 'year') : ''}
  ${evidence(lines)}
  <div class="tip">${icon('spark', 17)}<div><b>試試這樣做</b><p>${isD || isY ? tr.tip : l.practice}</p></div></div>
  ${rest.length ? `<details class="expand"><summary>其他相關面向（${rest.length}） ${icon('down', 16)}</summary>${evidence(rest)}</details>` : ''}
@@ -282,6 +328,7 @@ function foundational() {
   const more =
     t === 1 ? palaceRead(b, at(b.natal, 11)).filter((e) => e.id.startsWith('birth')) : flyRead(b.natal, r)
   return `<section class="card" id="natal"><div class="cardhead"><h3>${['你的性格底色', '你怎麼學得更好', '你習慣怎麼工作', '你和金錢的關係', '你的相處方式', '你在家中的角色', '你如何感受壓力'][t]}</h3>${pill('對照命盤 ' + icon('next', 14), 'go.' + p.pos, 'text')}</div>
+ ${matched('natal')}
  ${evidence(list)}
  ${more.length ? `<details class="expand"><summary>${t === 1 ? '文書與師長' : '和其他宮位的關聯'} ${icon('down', 16)}</summary>${evidence(more)}</details>` : ''}
  </section>`
@@ -492,7 +539,8 @@ function openDialog(k) {
    )
    .join('')}
  <h4>怎麼看出處</h4><p>「書義整理」是書中條件的白話摘要。「命例比對」表示部分條件與書例相符。「規則延伸」與生活建議是本站的應用，並非原書結論。</p>
- <p>收錄 ${Object.keys(flightDB).length * 4} 條宮干飛化對照，另有 ${Object.keys(combinations).length} 組生年四化與自化的配對，以及星性、考運與跨期規則。尚未涵蓋全書或全部例外，未收錄的組合只列盤面。傳統命理沒有經科學驗證的預測效力。</p>
+ <p>收錄 ${Object.keys(flightDB).length * 4} 條宮干飛化對照，另有 ${Object.keys(combinations).length} 組生年四化與自化的配對、${Object.keys(natalJi).length} 項生年忌星落宮的解讀，以及星性、考運與跨期規則。尚未涵蓋全書或全部例外，未收錄的組合只列盤面。傳統命理沒有經科學驗證的預測效力。</p>
+ <h4>格局與例外</h4><p>本命、大限、流年分層顯示。條件有衝突時保留排除理由。逆水忌先依《四化滴天髓》PDF 144 頁檢查，同書 153 與 154 頁對辛年文昌在酉有兩種說法，這裡採同宮祿存不成立的判法。</p>
  <h4>排盤設定</h4><p>以 iztro 和 lunar-typescript 在裝置內計算。依當地鐘錶時間，不另換算真太陽時或夏令時間。23 時起算次日，八字依節氣，斗數按農曆。閏月前十五天隨本月，十六日起併次月。本命昌曲依時辰排定，生年昌曲另依出生年干安星。生年和流年昌曲按《星曜鐵關刀》PDF 455–457 頁，從該年祿存順逆各三宮。</p>`
      : `
  <h4>先選你想了解的主題</h4><p>可以先看總覽，或選「考運」直達考試分析。輸入西曆或農曆生日和出生時間，選擇傳統排盤用的性別。只知道時辰時，可以切換為「時辰」。</p>

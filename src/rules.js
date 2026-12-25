@@ -1,6 +1,7 @@
+import { jiAt } from './natal-ji.js'
 import { marks, stems, mod, domains, full, at, roleOf, branches } from './chart.js'
 import { flightDB, base, bookSelf, paired } from './library.js'
-import { combinations } from './interactions.js'
+import { combinations, dimSunIncome, interactionText } from './interactions.js'
 import { profiles, keywords } from './stars.js'
 export const topics = [
   ['總覽', '個性與整體運勢', 0, 'spark'],
@@ -78,12 +79,16 @@ export function palaceRead(b, i) {
       row(
         'birth-' + r + '-' + e.k,
         '生年' + e.mark + '在' + full(r),
-        d[e.k + 1],
+        e.k === 1 && dimSunIncome(b, p)
+          ? '太陽化權在' + p.branch + '宮，書中把這種開創力放在替別人開拓收入上。'
+          : d[e.k + 1],
         b.yearGZ + '年，' + e.star + '化' + e.mark + '入' + full(r),
         d[0],
       ),
     )
   }
+  const detail = jiAt(b, p)
+  if (detail) lines.push(detail)
   for (const e of local) {
     const d = bookSelf[r]
     const matches = natal.filter((a) => combinations[[r, a.k, e.k].join('-')])
@@ -95,7 +100,7 @@ export function palaceRead(b, i) {
           row(
             'combination-' + key,
             '生年' + a.mark + '遇自化' + e.mark,
-            pair.text,
+            interactionText(b, p, a, e, pair),
             full(r) +
               '（' +
               p.label +
@@ -676,12 +681,33 @@ export function trend(c, t, layer) {
       opp = roleOf(layer, edge.opp)
     return { g, dest, opp, edge }
   })
-  return { head, tip, line: line + repetition, detail, route, path, cross, events, spot, role, focus }
+  return {
+    head,
+    tip,
+    line: line + repetition,
+    detail,
+    route,
+    path,
+    cross,
+    events,
+    spot,
+    role,
+    focus,
+  }
 }
 export function timing(c, t, layer) {
   const { decade: d, b, year: y } = c
   const out = []
   const add = (...x) => out.push(row(...x))
+  if (t === 3 && Number.isInteger(layer.horse) && layer.horse === b.stars.祿存)
+    add(
+      'month-horse',
+      '這個月的往來與資源',
+      '流月天馬走到生年祿存的位置。可留意哪些事情需要出門、交接或聯繫。書中分列各層天馬，流月的生活提示屬延伸應用。',
+      layer.branch + '月，月支起馬在' + branches[layer.horse] + '，同見生年祿存。',
+      'C48',
+      '規則延伸',
+    )
   if (!d) return out
   const role = topics[t][2],
     chk = flights(b, d, role)[3],

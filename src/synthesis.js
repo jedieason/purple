@@ -236,29 +236,6 @@ export function moreRules(c, t, layer, tr) {
   if ((t === 3 || t === 2 || t === 0) && (isD || isY)) {
     const income = flights(b, d, 4),
       work = flights(b, d, 8)
-    const bag = [4, 9].map((r) => b.palaces[at(b.natal, r)])
-    for (const p of isD ? bag : []) {
-      const stored =
-        p.pos === b.natal.fly[3].pos &&
-        '辰戌丑未'.includes(p.branch) &&
-        !p.fly.some((e) => e.pos === p.pos) &&
-        b.natal.fly.slice(0, 3).every((e) => e.pos !== p.pos) &&
-        b.stars.祿存 !== p.pos
-      if (!stored) continue
-      const bust = d.fly[3].opp === p.pos
-      push(
-        'store-' + p.role,
-        '資源的留存條件',
-        '書中稱為「入庫忌」，重心在守住和累積。' +
-          (bust ? '大限的化忌又沖到這個位置，原本的留存條件出現變動。' : '這組條件本身不能推斷實際金額。'),
-        full(p.role) +
-          '在' +
-          p.branch +
-          '，只有生年忌，無祿權科、祿存或自化' +
-          (bust ? '，大限忌沖此宮' : ''),
-        'D97–98',
-      )
-    }
     if (!isD) {
       const links = [d.fly[3], income[3], work[3]].filter((e) => [0, 4, 8].includes(roleOf(b.natal, e.opp)))
       const signals = [year.fly[3], flights(b, year, 4)[3]]
@@ -283,10 +260,10 @@ export function moreRules(c, t, layer, tr) {
         'dec-peer-' + e.k,
         '這十年接觸的圈子',
         [
-          '往來對象中，資源較多、願意分享的人容易出現。',
-          '容易和有主見、能作決定的人一起做事。',
-          '有機會認識有學問的人，也適合結伴進修。',
-          '交友圈較廣，人情請託可能讓你感到吃力。',
+          '這段時間，容易認識經濟條件比自己寬裕的人。',
+          '較有機會和比自己握有更多決定權的人來往。',
+          '有機會認識學問比自己深的人，或經常與朋友討論學問。',
+          '交友圈較廣，往來的背景也多。書中同時提醒，人情往來可能牽動支出或引起摩擦。',
         ][e.k],
         '大限' +
           e.star +
