@@ -19,6 +19,7 @@
   --title: 1.25rem;
   --display: 1.5rem;
   --speed: 150ms;
+  --action-padding: 6px 10px;
   color: var(--ink);
   background: var(--surface);
   line-height: 1.55;
@@ -183,8 +184,7 @@ footer,
 .topline,
 .formtop,
 .cardhead,
-.labelrow,
-summary {
+.labelrow {
   justify-content: space-between;
 }
 .bar {
@@ -732,6 +732,11 @@ article :is(.card, button, summary) {
   margin-bottom: 5px;
 }
 summary {
+  width: fit-content;
+  max-width: 100%;
+  padding: var(--action-padding);
+  margin-inline-start: -10px;
+  gap: 8px;
   min-height: 44px;
   list-style: none;
   border-radius: 6px;
@@ -747,12 +752,24 @@ summary::-webkit-details-marker {
   color: #67538d;
   font-weight: 500;
 }
-.finding summary span {
+.finding summary {
+  margin: 0;
+  padding: 0;
+  gap: 2px;
+}
+.proofAction {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: var(--action-padding);
+  border-radius: 6px;
+  transition: background-color var(--speed);
+}
+.finding summary > span:first-child {
   color: var(--muted);
   font-weight: 400;
-  margin-right: 6px;
 }
-.finding summary::after,
+.proofAction::after,
 .reason summary::after {
   content: '';
   width: 6px;
@@ -762,7 +779,7 @@ summary::-webkit-details-marker {
   transform: translateY(-2px) rotate(45deg);
   margin-left: 4px;
 }
-.finding details[open] > summary::after,
+.finding details[open] > summary .proofAction::after,
 .reason[open] > summary::after {
   transform: translateY(2px) rotate(225deg);
 }
@@ -788,11 +805,10 @@ summary::-webkit-details-marker {
 .facts > summary {
   color: var(--body);
   font-weight: 600;
-  padding-right: 5px;
 }
 .expand > summary svg,
 .facts > summary svg,
-.finding summary::after,
+.proofAction::after,
 .reason summary::after {
   transition: transform var(--speed);
 }
@@ -930,9 +946,19 @@ b.body {
 .monthlist small {
   margin-top: 3px;
 }
+/* Keep the row clickable, with feedback confined to its action label. */
+:is(.monthlist, .picks) button > span:first-child {
+  justify-self: start;
+  padding: var(--action-padding);
+  margin: -6px -10px;
+  border-radius: 6px;
+  transition: background-color var(--speed);
+}
+.monthlist .active > span:first-child {
+  background: var(--hover);
+}
 .monthlist .active {
   color: var(--violet);
-  background: var(--hover);
   font-weight: 600;
 }
 .end {
@@ -1171,6 +1197,8 @@ dt {
   border-top: 1px solid var(--line);
 }
 .fly button {
+  padding: var(--action-padding);
+  margin-left: -10px;
   font-size: var(--text);
   justify-content: flex-start;
   text-align: left;
@@ -1182,8 +1210,10 @@ dt {
 
 /* Transient states never erase the selection. */
 @media (hover: hover) {
-  button:enabled:hover:where(:not(.topic, .tabs button, .shortcut button)),
-  summary:hover,
+  button:enabled:hover:where(:not(.topic, .tabs button, .shortcut button, .monthlist button, .picks button)),
+  summary:hover:where(:not(.finding summary)),
+  .finding summary:hover .proofAction,
+  :is(.monthlist, .picks) button:enabled:hover > span:first-child,
   .switch label:hover input:not(:checked) + span {
     background-color: var(--hover);
     color: var(--violet);
@@ -1824,7 +1854,6 @@ summary:active {
   min-height: 48px;
   color: var(--ink);
   gap: 8px;
-  justify-content: space-between;
 }
 .perspective summary::after {
   content: '＋';
@@ -1937,6 +1966,7 @@ summary:active {
   margin-inline-start: auto;
 }
 .ray button {
+  padding: var(--action-padding);
   color: var(--violet);
   font-size: inherit;
   min-height: 34px;
@@ -2153,9 +2183,7 @@ summary:active {
   .inspector :is([data-tool='time'], [data-tool='both']) label {
     flex-basis: 100%;
   }
-  .inspector button {
-    flex: auto;
-  }
+
 }
 @media print {
   .wheel {

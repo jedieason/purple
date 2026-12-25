@@ -216,7 +216,7 @@ function evidence(lines) {
   return lines
     .map(
       (line) =>
-        `<div class="finding"><h4>${line.head}</h4><p>${line.text}</p><details><summary><span>${line.kind}</span> 查看依據</summary><div>${line.proof}<br>${citation(line.ref)}</div></details></div>`,
+        `<div class="finding"><h4>${line.head}</h4><p>${line.text}</p><details><summary><span>${line.kind}</span><span class="proofAction">查看依據</span></summary><div>${line.proof}<br>${citation(line.ref)}</div></details></div>`,
     )
     .join('')
 }
