@@ -142,6 +142,11 @@ export function sky() {
       <stop offset=".63" stop-color="#fff"/><stop offset=".83" stop-color="#ffc6aa"/><stop offset="1" stop-color="#987ae5"/>
     </linearGradient>
     <clipPath id="disc"><circle r="99"/></clipPath>
+    <!-- Transmit just the orbital band through the glass, even at the turns. -->
+    <mask id="orbit-inlay" maskUnits="userSpaceOnUse" x="-248" y="-90" width="496" height="180">
+      <rect x="-248" y="-90" width="496" height="180" fill="white"/>
+      <ellipse rx="224" ry="56" fill="none" stroke="#555" stroke-width="2.4"/>
+    </mask>
     <clipPath id="near-side">
       <path clip-rule="evenodd" d="M-248 -90H248V90H-248Z M-99 0A99 99 0 0 1 99 0Z"/>
     </clipPath>
@@ -172,7 +177,7 @@ export function sky() {
     <path d="M-224 0a224 56 0 0 0 448 0M-213 0a213 50 0 0 0 426 0" stroke="url(#orbit)" stroke-width="1.5" fill="none"/>
     <path d="M-224 0a224 56 0 0 0 448 0a224 52 0 0 1 -448 0" fill="url(#orbit)" opacity=".7"/>
     <!-- Project a circular orbit onto the tilted plane, keeping the moons round. -->
-    <g clip-path="url(#near-side)">
+    <g clip-path="url(#near-side)" mask="url(#orbit-inlay)">
       <g transform="scale(1 .25)">
         <g class="moon"><ellipse rx="16" ry="64" fill="url(#pearl)"/></g>
         <g class="moon companion"><ellipse rx="11" ry="44" fill="url(#amber)"/></g>
