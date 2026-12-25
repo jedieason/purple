@@ -21,7 +21,7 @@ const readings = {
   10: ['182–184', '滿足 期許 優雅 煩惱 快樂 自信 安靜 掛心 滿足 期待 平靜 干擾 想通 自信 寬解 放下'],
   11: ['386–388', '察覺 開朗 和氣 僵持 商量 聲勢 道理 強硬 樂觀 調整 用心 叮嚀 心結 強勢 順勢 情緒'],
 }
-test('八宮完整表和命遷部分表逐格查表，含空組、僅一條邊和複數配對', () => {
+test('八宮完整表和命遷兄友部分表逐格查表，含空組、僅一條邊和複數配對', () => {
   const b = example(1994, 1, 1)
   const covered = new Set()
   for (const p of b.palaces) {
@@ -41,11 +41,19 @@ test('八宮完整表和命遷部分表逐格查表，含空組、僅一條邊�
       const a = Math.floor(i / 4),
         v = i % 4
       const lines = rows([a], [v])
-      const partial = [0, 6].includes(r) && { 3: '不開朗', 12: '開朗', 11: '舒服', 14: '接受' }[i]
+      const extra = [1, 7].includes(r)
+        ? { 3: '融洽', 12: '禮貌', 11: '叮嚀', 14: '繞圈', 15: '兩重', 5: '主導權' }[i]
+        : r === 6 && i === 5
+          ? '養成的習慣'
+          : r === 0 && { 0: '樂觀', 5: '主導' }[i]
+      const partial = extra || ([0, 6].includes(r) && { 3: '不開朗', 12: '開朗', 11: '舒服', 14: '接受' }[i])
       if (partial) {
         assert.equal(lines.length, 1)
         assert.equal(lines[0].id, 'combination-' + [r, a, v].join('-'))
-        assert.equal(lines[0].ref, [3, 12].includes(i) ? 'D130' : 'D124')
+        assert.equal(
+          lines[0].ref,
+          extra ? (i === 5 ? 'D119' : i === 0 ? 'D117–118' : 'E432') : [3, 12].includes(i) ? 'D130' : 'D124',
+        )
         assert.ok(lines[0].text.includes(partial))
         assert.deepEqual(rows([a], []), [])
         assert.deepEqual(rows([], [v]), [])
@@ -67,7 +75,7 @@ test('八宮完整表和命遷部分表逐格查表，含空組、僅一條邊�
       assert.deepEqual(rows([], [v]), [])
       covered.add(l.id)
     }
-    assert.equal(rows([0, 2], [1, 3]).length, readings[r] ? 4 : [0, 6].includes(r) ? 2 : 0)
+    assert.equal(rows([0, 2], [1, 3]).length, readings[r] ? 4 : 2)
   }
   assert.deepEqual(
     [...covered].sort(),

@@ -37,11 +37,11 @@ function example(b, star, r) {
   for (const e of [...b.natal.fly, ...p.fly]) e.pos = mod(p.pos + 2)
   return { p, chief, read: () => fieldReading(b, p, star).text }
 }
-test('主星七宮 98 格各自核對主旨，與 797 筆離線查表代碼銜接', () => {
+test('主星七宮 98 格各自核對主旨，與 813 筆離線查表代碼銜接', () => {
   const b = sample()
   const catalog = JSON.parse(execFileSync(process.execPath, ['scripts/rule-index.js'], { encoding: 'utf8' }))
   const rows = new Map(catalog.map((r) => [r.id, r]))
-  assert.equal(rows.size, 797)
+  assert.equal(rows.size, 813)
   assert.equal(catalog.length, rows.size)
   for (const [star, words] of Object.entries(core)) {
     for (const [i, r] of [1, 3, 6, 7, 9, 10, 11].entries()) {

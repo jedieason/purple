@@ -1,3 +1,5 @@
+import { emission } from './turns.js'
+import { specialFlight } from './chart-graph.js'
 import { borrowRead } from './borrow.js'
 import { fieldReading } from './star-fields.js'
 import { periodReadings } from './period-readings.js'
@@ -23,7 +25,12 @@ export function flights(b, layer, src) {
   const p = b.palaces[at(layer, src)]
   return p.fly.map((e) => {
     const dst = roleOf(layer, e.pos)
-    const meta = flightDB[src + '-' + dst]?.[e.k]
+    let meta = flightDB[src + '-' + dst]?.[e.k]
+    if (!meta && layer === b.natal && [1, 6, 7, 10].includes(src)) {
+      const edge = emission(b, layer, src, e.k)
+      const special = edge && specialFlight(b, src, edge)
+      if (special) meta = { ...special, id: ['flight', src, dst, e.k].join('-') }
+    }
     const path =
       full(src) +
       '（' +

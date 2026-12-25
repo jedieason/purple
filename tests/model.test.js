@@ -136,8 +136,8 @@ test('四化泄天機 PDF 125–127，財帛宮生年祿自忌與生年忌自祿
   assert.match(outgoing.proof, /太陽化忌.*太陽自化祿/)
   assert.match(incoming.text, /初期有進帳/)
   assert.match(outgoing.text, /原有收支壓力/)
-  assert.equal(Object.keys(combinations).filter((k) => !/^(0|6)-/.test(k)).length, 128)
-  assert.equal(Object.keys(combinations).length, 136)
+  assert.equal(Object.keys(combinations).filter((k) => !/^(0|1|6|7)-/.test(k)).length, 128)
+  assert.equal(Object.keys(combinations).length, 151)
   assert.equal(find(1974, 4).length, 2)
 })
 test('星曜鐵關刀 PDF 455–457，生年與流年昌曲分算，三台八座須齊會', () => {

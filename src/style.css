@@ -1819,3 +1819,371 @@ summary:active {
 .pattern-list .expand {
   border: 0;
 }
+
+/* 星盤與完整盤 */
+.chartLayout .chartLeft:has(.inspector, .detailBoard) {
+  position: static;
+}
+.density {
+  width: min(100%, 280px);
+  margin-inline: auto;
+}
+.detailBoard,
+.perspective,
+.callout {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.perspective {
+  border: 1px solid var(--line);
+  background: white;
+  border-radius: 14px;
+  margin: 12px 0;
+  padding: 0 15px;
+  color: var(--body);
+  font-size: var(--label);
+  line-height: 1.7;
+}
+.perspective[open] {
+  padding-bottom: 14px;
+}
+.perspective summary {
+  font-size: var(--label);
+  font-weight: 600;
+  min-height: 48px;
+  color: var(--ink);
+  gap: 8px;
+  justify-content: space-between;
+}
+.perspective summary::after {
+  content: '＋';
+  color: var(--violet);
+}
+.perspective details[open] > summary::after,
+.perspective[open] > summary::after {
+  content: '−';
+}
+.perspective p + p,
+.perspective h4,
+.moment,
+.inspector h3 {
+  margin-top: 10px;
+}
+.inspector form {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  align-items: end;
+  margin: 12px 0;
+}
+.inspector label {
+  flex: 1 1 125px;
+  min-width: 0;
+  font-size: var(--meta);
+}
+.inspector :is(input, select) {
+  display: block;
+  width: 100%;
+  padding: 7px 10px;
+  min-width: 0;
+  max-width: 100%;
+  border: 1px solid var(--edge);
+  border-radius: 10px;
+  background: white;
+  color: var(--ink);
+  font-size: 16px;
+  min-height: 44px;
+  appearance: auto;
+}
+.inspector .result:not(:empty) {
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+}
+.inspector button {
+  padding: 8px 12px;
+}
+.moment small,
+.frameSlots small {
+  display: block;
+}
+.inspector .result h3 {
+  margin-block: 15px 6px;
+}
+.callout {
+  border-radius: 12px;
+  background: #f6f3fc;
+  padding: 12px 14px;
+  margin: 14px 0;
+  line-height: 1.75;
+  color: var(--body);
+}
+.frameSlots {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(126px, 100%), 1fr));
+  gap: 6px;
+  margin-top: 12px;
+}
+.incoming,
+.key,
+.boardBar,
+.underlays,
+.picked,
+.sent,
+.cellHead,
+.cellRange,
+.actual {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.frameSlots button,
+.incoming button {
+  background: var(--surface);
+  color: var(--violet);
+  padding: 8px;
+  font-weight: 500;
+}
+.frameSlots button {
+  flex-direction: column;
+  gap: 2px;
+}
+.incoming {
+  margin-top: 10px;
+}
+.ray {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+  border-bottom: 1px solid var(--line);
+  padding: 7px 0;
+}
+.ray small {
+  margin-inline-start: auto;
+}
+.ray button {
+  color: var(--violet);
+  font-size: inherit;
+  min-height: 34px;
+}
+.boardBar {
+  justify-content: space-between;
+  align-items: center;
+  margin: 10px 0;
+}
+.wheel {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-rows: repeat(4, minmax(175px, auto));
+  gap: 1px;
+  border-radius: 16px;
+  overflow: hidden;
+  border: 1px solid var(--edge);
+  background: var(--edge);
+  container-type: inline-size;
+}
+.denseCell {
+  display: flex;
+  position: relative;
+  background: white;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: start;
+  min-width: 0;
+  gap: 5px;
+  border-radius: 0;
+  text-align: left;
+  padding: 7px;
+  font-size: clamp(12px, 2.45cqi, 15px);
+  font-weight: 500;
+  color: var(--body);
+}
+.denseCell:focus-visible {
+  outline-offset: -4px;
+}
+.denseCell:hover,
+.denseCell.axis {
+  background: var(--surface);
+}
+.denseCell.landed {
+  background: #f2effd;
+}
+.denseCell.active {
+  box-shadow: inset 0 0 0 2px var(--violet);
+  background: #eae3ff;
+}
+.cellHead {
+  align-items: center;
+  justify-content: space-between;
+  gap: 1px;
+  color: var(--ink);
+}
+.cellHead strong {
+  font-size: 1.06em;
+}
+.cellRange {
+  font-size: 0.93em;
+  color: var(--muted);
+  gap: 3px;
+}
+.cellRange em {
+  font-style: normal;
+  font-weight: 700;
+  color: var(--violet);
+}
+.actual {
+  gap: 4px;
+  align-items: flex-start;
+}
+.actual span {
+  writing-mode: vertical-rl;
+  letter-spacing: 0.07em;
+  line-height: 1.1;
+}
+.actual small {
+  display: inline;
+  color: var(--muted);
+  margin-inline-start: 2px;
+  font-size: 0.9em;
+}
+.major {
+  color: #49209d;
+  font-weight: 700;
+  font-size: 1.06em;
+}
+.helper {
+  color: #176556;
+}
+.malefic {
+  color: #aa3049;
+}
+.smallStar {
+  color: #665c77;
+}
+.virtual {
+  color: #245e77;
+}
+.picked span,
+.sent span,
+.underlays span {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 1px;
+}
+.picked {
+  color: #43258a;
+  font-weight: 600;
+}
+.sent {
+  color: #5b387d;
+  font-size: 0.93em;
+}
+.underlays {
+  margin-top: auto;
+  border-top: 1px solid var(--line);
+  padding-top: 4px;
+  gap: 1px 5px;
+  font-size: 0.9em;
+  line-height: 1.5;
+}
+.underlays i {
+  font-style: normal;
+  color: var(--violet);
+  font-weight: 700;
+}
+.detailBoard b[class^='m'],
+.inspector b[class^='m'],
+.perspective b[class^='m'] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.35em;
+  padding: 1px 3px;
+  border-radius: 4px;
+  font-size: inherit;
+  line-height: 1.3;
+}
+.hub {
+  grid-column: 2/4;
+  grid-row: 2/4;
+  background: linear-gradient(145deg, #fff, #f7f4ff);
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: center;
+  min-width: 0;
+  text-align: center;
+  gap: 6px;
+}
+.hub .ray {
+  justify-content: center;
+  font-size: var(--meta);
+  padding: 4px 0;
+}
+.hub .ray small {
+  margin: 0;
+}
+.key {
+  font-size: var(--meta);
+  gap: 6px 12px;
+  margin: 12px 0 6px;
+}
+@container (max-width:465px) {
+  .denseCell {
+    padding: 5px 4px;
+    font-size: 12px;
+  }
+  .actual {
+    gap: 3px;
+  }
+  .hub {
+    padding: 6px;
+    gap: 3px;
+  }
+  .hub .ray {
+    font-size: 12px;
+    gap: 1px 4px;
+  }
+  .hub .note,
+  .hub small {
+    font-size: 12px;
+  }
+  .hub h3 {
+    font-size: 15px;
+  }
+  .hub .ray span {
+    width: calc(100% - 26px);
+  }
+  .underlays,
+  .sent,
+  .cellRange {
+    font-size: 12px;
+  }
+  .cellHead strong {
+    font-size: 13px;
+  }
+  .picked span {
+    font-size: 12px;
+  }
+}
+@media (max-width: 480px) {
+  .perspective {
+    padding-inline: 11px;
+  }
+  .inspector label {
+    flex-basis: 118px;
+  }
+  .inspector button {
+    flex: auto;
+  }
+}
+@media print {
+  .wheel {
+    break-inside: avoid;
+  }
+  .inspector form {
+    display: none;
+  }
+}

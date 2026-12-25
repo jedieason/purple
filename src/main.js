@@ -1,3 +1,6 @@
+import { board, starReading, peersPanel } from './board.js'
+import { structureSummary } from './star-frame.js'
+import { partnerPanel, timePanel, timeResult, solarPanel, referencePanel, inspect } from './inspection.js'
 import { natalTurns, pivotReading } from './turn-readings.js'
 import { periodTurns, studyTurns } from './turn-periods.js'
 import { borrowing, borrowLayer, borrowDecade, satellites } from './borrow.js'
@@ -44,6 +47,7 @@ const chosen = (a, b) => (a === b ? ' selected' : '')
 const pill = (text, a, c = '') => `<button type="button" class="${c}" data-do="${a}">${text}</button>`
 const small = (i, a, label) =>
   `<button type="button" class="small" aria-label="${label}" title="${label}" data-do="${a}">${icon(i)}</button>`
+let dense = false, moment = null
 let beforeEdit = 0,
   b,
   c,
@@ -121,6 +125,7 @@ function home() {
       const time = v.format === 'slot' ? pad(Math.min(+v.slot * 2, 23)) + ':00' : pad(v.hr) + ':' + pad(v.min)
       const data = birth({
         ...v,
+        school: editing ? b.school : 'native',
         y: +v.y,
         m: +v.m,
         d: +v.d,
@@ -128,6 +133,8 @@ function home() {
         calendar: v.calendar === 'lunar' && v.leap ? 'leap' : v.calendar,
       })
       if (data.solar > today()) throw Error('出生日期不能晚於今天。')
+      moment = null
+      dense = false
       fields = v
       b = data
       pos = at(b.natal, topics[t][2])
@@ -146,6 +153,7 @@ function select(name, placeholder, n, value, format, offset = 1) {
   return `<div class="select"><select required name="${name}" aria-label="${label}"><option value="" disabled ${value == null || value === '' ? 'selected' : ''}>${placeholder}</option>${seq(n, (i) => `<option value="${i + offset}"${chosen(value, String(i + offset))}>${format(i + offset)}</option>`)}</select>${icon('down', 16)}</div>`
 }
 function setNow() {
+  moment = null
   clockDate = today()
   const y = yearOf(new Date())
   follow = y <= b.lastYear
@@ -179,6 +187,7 @@ function render(toTop = false, focus) {
   const chartOpen = view === 'chart'
   shell()
   app.innerHTML = `<div class="workspace">${reportTop()}<div role="tabpanel" id="reading" aria-labelledby="tab-${chartOpen ? 'chart' : 'read'}">${chartOpen ? chart() : report()}</div></div>`
+  setupInspectors()
   setTabStops()
   if (toTop) window.scrollTo(0, 0)
   $('#year').onchange = (e) => changeYear(+e.target.value)
@@ -188,7 +197,27 @@ function render(toTop = false, focus) {
   else if (toTop) $('[role="tab"][aria-selected="true"]').focus({ preventScroll: true })
   updateShortcut()
 }
+function setupInspectors() {
+  const m = current()
+  inspect(app, c, m, (x) => {
+    moment = x && x.year === c.y && x.month === m.name ? x : null
+    if (x && !moment) $('#fine .result').insertAdjacentHTML('afterbegin', '<p>已跨月，以下依新月份計算，不疊入目前盤格。</p>')
+    if (view === 'chart' && dense) {
+      const source = chart()
+      const template = document.createElement('template')
+      template.innerHTML = source
+      $('.detailBoard').replaceWith(template.content.querySelector('.detailBoard'))
+      setTabStops()
+    }
+  })
+  if (moment && moment.year === c.y && moment.month === m.name && $('#fine')) {
+    $('#fine input[name=date]').value = moment.date
+    $('#fine input[name=time]').value = moment.time
+    $('#fine .result').innerHTML = timeResult(moment)
+  }
+}
 function changeYear(y) {
+  moment = null
   const prev = current()
   c = period(b, y)
   const exact = c.timeline.findIndex((x) => x.name === prev.name)
@@ -398,6 +427,8 @@ function foundational() {
   const more =
     t === 1 ? palaceRead(b, at(b.natal, 11)).filter((e) => e.id.startsWith('birth')) : flyRead(b.natal, r)
   return `<section class="card" id="natal"><div class="cardhead"><h3>${['你的性格底色', '你怎麼學得更好', '你習慣怎麼工作', '你和金錢的關係', '你的相處方式', '你在家中的角色', '你如何感受壓力'][t]}</h3>${pill('對照命盤 ' + icon('next', 14), 'go.' + p.pos, 'text')}</div>
+ ${!t ? '<p class="callout">' + structureSummary(c) + '</p>' : ''}
+ ${t === 4 ? partnerPanel() : ''}
  ${matched('natal')}
  ${turnGroup(b.natal, r)}
  ${evidence(list)}
@@ -512,6 +543,7 @@ function report() {
    .join('')}${small('up', 'scroll.topTabs', '返回主題選單')}</nav>
  ${t === 1 ? examGuide() : ''}${t === 0 ? foundational() : ''}${c.decade ? timeBlock(c.decade) : '<section id="decade" class="card">尚未進入第一大限，以下顯示流年和流月。</section>'}
  ${timeBlock(c.year)}${timeBlock(current())}
+ <div id="inspectTime">${timePanel(c, current(), today())}</div>
  <section class="card" id="all"><h3>${c.y} 年逐月看${t ? topics[t][0] : '運勢'}</h3><p class="note">農曆月份下方為西曆起日。選擇月份查看完整解析。</p><div class="monthlist">${c.timeline.map((m, i) => `<button data-do="jump.${i}" class="${i === mi ? 'active' : ''}"><span>${m.name}<small>${m.date.slice(5).replace('-', '/')} 起</small></span><span>${lens(c, t, m).heading}<small>流月命宮在${sub(m)} · ${m.stem}${m.branch}</small></span>${icon('next', 16)}</button>`).join('')}</div></section>
  ${t ? foundational() : ''}
  ${pill(icon('grid') + ' 開啟十二宮命盤', 'chart', 'outline end')}</article></div>`
@@ -626,7 +658,10 @@ function chart() {
   const overlay = layer !== b.natal
   const periodCase = mode === 'decade' && borrowDecade(b, pos, c.decade)
   const [links, related] = [[4, 8, 6].map((k) => mod(pos + k)), flights(b, b.natal, r)]
-  return `<div class="chartLayout"><div class="chartLeft">
+  return `<div class="chartLayout ${dense ? 'expandedChart' : ''}"><div class="chartLeft">
+ <div class="layers density" role="toolbar" aria-label="命盤詳略">
+ <button data-do="density.simple" aria-pressed="${!dense}">簡明盤</button>
+ <button data-do="density.full" aria-pressed="${dense}">完整盤</button></div>
  <div class="layers" role="toolbar" aria-label="命盤層次">${Object.entries(modes)
    .filter(([, v]) => v)
    .map(
@@ -635,7 +670,7 @@ function chart() {
    )
    .join('')}</div>
  ${mode === 'month' ? monthMenu() : ''}
- <div class="grid" role="toolbar" aria-label="十二宮">
+ ${dense ? board(c, current(), pos, layer, coords, moment) : `<div class="grid" role="toolbar" aria-label="十二宮">
  ${b.palaces
    .map((x, i) => {
      const v = borrowing(b, i)
@@ -647,7 +682,10 @@ function chart() {
    })
    .join('')}
  <div class="center">${mark(44)}<h3>${b.group}</h3><p>${b.yearGZ}年　${b.gender}　虛歲 ${c.age}</p><p><span>命主 ${b.soul}</span> <span>身主 ${b.body}</span></p><small>${layer.name}命宮在${branches[layer.pos]}</small></div></div>
- <p class="note legend">點選宮位閱讀解析，淺紫色標示三方四正。<br>標有「借」的宮位沒有主星，星曜仍在原宮。<br>宮名固定為本命，四化及下方宮名隨選取層次切換。</p>
+ <p class="note legend">點選宮位閱讀解析，淺紫色標示三方四正。<br>標有「借」的宮位沒有主星，星曜仍在原宮。<br>宮名固定為本命，四化及下方宮名隨選取層次切換。</p>`}
+ ${timePanel(c, current(), today())}
+ ${solarPanel(fields.format === 'slot')}
+ ${referencePanel(c.y)}
  <details class="card facts"><summary>出生資料與四柱 ${icon('down')}</summary>
  <p>西曆　${b.solar}　${fields.format === 'slot' ? '子丑寅卯辰巳午未申酉戌亥子'[b.slot] + '時' : b.time}</p><p>農曆　${b.lunar}${b.slot === 12 ? '（晚子時按次日排盤）' : ''}</p><p>八字　${b.bazi}</p><p>命主　${b.soul}　身主　${b.body}</p>
  <p>生年四化</p>${badges(b.natal)}<p>當前檢視　${yearText()}　${current().name}</p>
@@ -660,6 +698,9 @@ function chart() {
  <p class="note">${focusText[r]}</p>
  <div class="related">${links.map((i, k) => pill((k === 2 ? '對宮' : '三合') + ' ' + roles[b.palaces[i].role], 'go.' + i)).join('')}</div>
  ${palaceStars(borrowing(b, pos), layer)}
+ ${starReading(c, p, layer)}
+ ${[1, 7].includes(r) ? peersPanel(c) : ''}
+ ${r === 2 ? partnerPanel() : ''}
  ${
    overlay
      ? `<p class="notice">此處疊${layer.name}${full(roleOf(layer, pos))}。${layer.fly
@@ -695,9 +736,9 @@ function openDialog(k) {
    )
    .join('')}
  <h4>怎麼看出處</h4><p>「書義整理」是書中條件的白話摘要。「命例比對」表示部分條件與書例相符。「規則延伸」與生活建議是本站的應用，並非原書結論。</p>
- <p>收錄 ${Object.keys(flightDB).length * 4} 條宮干飛化對照，另有 ${Object.keys(combinations).length} 組生年四化與自化的配對、${Object.keys(natalJi).length} 項生年忌星落宮的解讀，以及星性、考運與跨期規則。尚未涵蓋全書或全部例外，未收錄的組合只列盤面。傳統命理沒有經科學驗證的預測效力。</p>
+ <p>收錄 ${Object.keys(flightDB).length * 4} 條通表宮干飛化對照及部分條件式判讀，另有 ${Object.keys(combinations).length} 組生年四化與自化的配對、${Object.keys(natalJi).length} 項生年忌星落宮的解讀，以及星性、考運與跨期規則。尚未涵蓋全書或全部例外，未收錄的組合只列盤面。傳統命理沒有經科學驗證的預測效力。</p>
  <h4>格局與例外</h4><p>本命、大限、流年分層顯示。條件有衝突時保留排除理由。逆水忌先依《四化滴天髓》PDF 144 頁檢查，同書 153 與 154 頁對辛年文昌在酉有兩種說法，這裡採同宮祿存不成立的判法。</p>
- <h4>排盤設定</h4><p>以 iztro 和 lunar-typescript 在裝置內計算。依當地鐘錶時間，不另換算真太陽時或夏令時間。23 時起算次日，八字依節氣，斗數按農曆。閏月前十五天隨本月，十六日起併次月。本命昌曲依時辰排定，生年昌曲另依出生年干安星。生年和流年昌曲按《星曜鐵關刀》PDF 455–457 頁，從該年祿存順逆各三宮。</p>`
+ <h4>排盤設定</h4><p>以 iztro 和 lunar-typescript 在裝置內計算。完整盤可另選本命魁鉞書表。依當地鐘錶時間，不另換算真太陽時或夏令時間。23 時起算次日，八字依節氣，斗數按農曆。閏月前十五天隨本月，十六日起併次月。本命昌曲依時辰排定，生年昌曲另依出生年干安星。生年和流年昌曲按《星曜鐵關刀》PDF 455–457 頁，從該年祿存順逆各三宮。</p>`
      : `
  <h4>先選你想了解的主題</h4><p>可以先看總覽，或選「考運」直達考試分析。輸入西曆或農曆生日和出生時間，選擇傳統排盤用的性別。只知道時辰時，可以切換為「時辰」。</p>
  <h4>怎麼看現在走到哪裡？</h4><p>開盤時依你的裝置日期（${today()}）選取當下的農曆年和月份。大限代表約十年的階段，依虛歲計算。流年於農曆正月初一更換。上方可改選年份，按「今天」復原。</p>
@@ -772,6 +813,20 @@ document.addEventListener('click', (e) => {
     view = action === 'chart' ? 'chart' : 'report'
     return render(true, '[role="tab"][aria-selected="true"]')
   }
+  if (action === 'density') {
+    dense = arg === 'full'
+    return render()
+  }
+  if (action === 'school') {
+    if (b.school === arg) return
+    const [y, m, d] = b.solar.split('-').map(Number)
+    b = birth({ y, m, d, gender: b.gender, time: b.time, name: b.name, school: arg })
+    c = period(b, c.y)
+    render()
+    $('#noble').open = true
+    $('#noble [aria-pressed="true"]').focus({ preventScroll: true })
+    return
+  }
   if (action === 'layer') {
     if (mode === arg) return
     mode = arg
@@ -781,6 +836,11 @@ document.addEventListener('click', (e) => {
     const already = view === 'chart'
     pos = i
     view = 'chart'
+    if (dense) {
+      render(false, '.denseCell.active')
+      if (!already || !btn.closest('.wheel')) scrollToSection('topTabs')
+      return
+    }
     render(false, '.cell.active')
     if (already && matchMedia('(max-width: 850px)').matches) scrollToSection('palace')
     else if (!already) window.scrollTo(0, 0)
@@ -793,9 +853,12 @@ document.addEventListener('click', (e) => {
   if (action === 'jump' || action === 'month') {
     if (action === 'month' && mi === i) return
     mi = i
+    moment = null
     follow = inDate(current())
     if (view === 'chart') return render()
     $('#monthly').outerHTML = timeBlock(current())
+    $('#inspectTime').innerHTML = timePanel(c, current(), today())
+    setupInspectors()
     $('.summary').outerHTML = quick()
     document
       .querySelectorAll('#all .monthlist button')

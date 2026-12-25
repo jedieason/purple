@@ -5,6 +5,7 @@ import { exam, trend, palaceRead, timing, topics, flights } from '../src/rules.j
 import { astro } from 'iztro'
 import { flightDB } from '../src/library.js'
 const paired = new Set()
+const conditional = new Set()
 const hit = new Set(),
   support = new Set()
 let cases = 0,
@@ -25,7 +26,15 @@ for (let y = 1950; y < 2010; y++)
         for (const row of rows) if (row.id.startsWith('combination-')) paired.add(row.id)
         for (const e of flights(b, b.natal, p.role)) {
           assert.ok(Number.isInteger(e.pos) && e.opp === mod(e.pos + 6))
-          if (e.meta) hit.add(e.meta.id)
+          const expected = flightDB[e.src + '-' + e.dst]?.[e.k]
+          if (expected) {
+            assert.equal(e.meta, expected)
+            hit.add(e.meta.id)
+          } else if (e.meta) {
+            assert.ok([1, 6, 7, 10].includes(e.src))
+            assert.equal(e.meta.id, ['flight', e.src, e.dst, e.k].join('-'))
+            conditional.add(e.meta.id)
+          }
         }
       }
       for (const x of [c.decade, c.year, ...c.timeline]) {
@@ -55,5 +64,6 @@ console.log({
   combinationsReached: paired.size,
   DB: Object.keys(flightDB).length * 4,
   reached: hit.size,
+  conditional: [...conditional].sort(),
   exam: support,
 })

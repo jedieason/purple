@@ -216,7 +216,7 @@ export function periodReadings(c, t, layer) {
         star === '天魁'
           ? '流月命宮走到流年天魁。原書認為這個月較容易遇到答應幫忙、也能付諸行動的人。'
           : '流月命宮走到流年天鉞。書中提醒口頭答應的事未必落實，另列女性協助者較能兌現的例外。盤面無法確認實際來幫忙的是誰。',
-        '依流年' + y.stem + '干安' + star + '在' + branches[m.pos] + '，與' + m.name + '命宮重合。',
+        '流年魁鉞依書表，按流年' + y.stem + '干安' + star + '在' + branches[m.pos] + '，與' + m.name + '命宮重合。',
         'B122',
         { star },
       )

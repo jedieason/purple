@@ -48,7 +48,7 @@ export function lunarMonths(y) {
       }
     })
 }
-export function birth({ name = '', gender, y, m, d, calendar = 'solar', time }) {
+export function birth({ name = '', gender, y, m, d, calendar = 'solar', time, school = 'native' }) {
   if (![y, m, d].every(Number.isInteger) || y < 1800 || y > 2199 || d < 1 || m < 1 || m > 12)
     throw Error('請確認出生日期，年份需在 1800 至 2199 年之間。')
   if (!['女', '男'].includes(gender) || !/^([01]\d|2[0-3]):[0-5]\d$/.test(time))
@@ -85,6 +85,7 @@ export function birth({ name = '', gender, y, m, d, calendar = 'solar', time }) 
         branch: p.earthlyBranch,
         label: p.heavenlyStem + p.earthlyBranch,
         body: p.isBodyPalace,
+        origin: p.isOriginalPalace,
         range: p.decadal.range,
         main: p.majorStars.map((s) => s.name),
         minor: p.minorStars.map((s) => s.name),
@@ -111,6 +112,20 @@ export function birth({ name = '', gender, y, m, d, calendar = 'solar', time }) 
   // 閏月下半依本網站的次月約定。另存書表供逐項對照，不修改排盤套件的星位。
   const month = mod(lunarMonth - 1 + (isLeap && lunarDay > 15 ? 1 : 0)) + 1
   const book = bookPositions(a.chineseDate.slice(0, 2), month, lunarDay, slot, gender)
+  if (!['native', 'book'].includes(school)) throw Error('未知的魁鉞排法。')
+  const nativeNobles = { 天魁: stars.天魁, 天鉞: stars.天鉞 }
+  // 重建獨立資料，讓排盤星表、宮內輔曜與借星讀取同一取法。
+  if (school === 'book') {
+    for (const star of Object.keys(nativeNobles)) {
+      const src = palaces[stars[star]], dst = palaces[book.stars[star]]
+      if (src === dst) continue
+      src.minor = src.minor.filter((s) => s !== star)
+      delete src.light[star]
+      dst.minor.push(star)
+      dst.light[star] = ''
+      stars[star] = dst.pos
+    }
+  }
   for (const key of ['命馬', '月馬', '白虎', '息神']) {
     const i = book.stars[key]
     stars[key] = i
@@ -118,6 +133,8 @@ export function birth({ name = '', gender, y, m, d, calendar = 'solar', time }) 
   }
   return {
     book,
+    school,
+    nativeNobles,
     name: name.trim(),
     gender,
     time,
