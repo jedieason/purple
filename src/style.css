@@ -198,6 +198,10 @@ summary {
   font-weight: 700;
   white-space: nowrap;
 }
+.brand img {
+  width: 0.95em;
+  height: 0.95em;
+}
 .brand span {
   font-weight: 500;
   font-size: var(--label);
@@ -1402,10 +1406,6 @@ summary:active {
   .brand {
     font-size: var(--title);
     gap: 6px;
-  }
-  .brand img {
-    width: 36px;
-    height: 36px;
   }
   .brand span {
     font-size: var(--meta);
