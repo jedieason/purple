@@ -72,6 +72,11 @@ export function changeRules(f) {
           retained: left.length === 1 ? marks.indexOf(left) : null,
         }),
       )
+      if (node.ok && b.partial && b.sparse) {
+        const role = roleOf(g, pos)
+        const topics = [0, ...[1, 2, 3].filter((t) => pair.includes(String([null, 2, 1, 0][t])))]
+        f.publish(node, g, [role], topics, '兩化同落後的變化', text)
+      }
       if (!node.ok || k !== 3) continue
       const localCause = f.nodes.get('localCause.' + pos)
       if (!localCause) continue

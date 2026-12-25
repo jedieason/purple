@@ -1,3 +1,4 @@
+import { reverse, returnsToBase } from './contacts.js'
 import { follow } from './changes.js'
 import { jumps } from './jumps.js'
 import { emitFour } from './turns.js'
@@ -63,21 +64,7 @@ export function activity(b, { includeOutgoingLu = false } = {}) {
     })
     .filter((d) => d.events.length)
 }
-// 單一十干射到對宮的四化中，僅忌可射入。生年忌坐宮與發射宮不可混為一談。
-export function reverse(b) {
-  const target = b.natal.fly[3].pos,
-    from = opposite(target)
-  const rays = b.palaces[from].fly.filter((e) => e.pos === target)
-  const direct = rays.some((e) => e.k === 3)
-  const blocked = []
-  if (!direct) blocked.push('對宮未射忌')
-  if (effects(b, target).some((e) => e.k !== 3)) blocked.push('生年忌同宮另有生年祿權科')
-  if (b.stars.祿存 === target) blocked.push('生年忌同宮有祿存')
-  for (const e of self(b, target)) blocked.push('生年忌坐宮' + e.star + '自化' + e.mark)
-  for (const e of rays.filter((e) => e.k !== 3)) blocked.push('同時射出' + e.star + '化' + e.mark)
-  const leak = !mainOf(b, from) && mainOf(b, target) && direct
-  return { from, target, direct, blocked, leak, ok: !blocked.length }
-}
+export { reverse } from './contacts.js'
 // 空宮是借入的目的地。用該空宮自己的宮干重新算自化，不能把原星所在宮的自化帶過去。
 export function reservoirs(b) {
   const starPos = b.natal.fly[3].pos,
@@ -265,7 +252,7 @@ export function patterns(c, reasoning = infer(c, false)) {
       'A125',
       { r: 9 },
     )
-  const rev = reverse(b)
+  const rev = reasoning.contacts?.reversal ?? reverse(b)
   const variant = alternative(b, rev)
   if (variant) {
     const [ref, head, text] = variant
@@ -285,7 +272,7 @@ export function patterns(c, reasoning = infer(c, false)) {
     const { from, target } = rev
     const p = role(from),
       proof = note(b, j) + '，' + travel(b, from, b.palaces[from].fly[3])
-    if (!rev.ok)
+    if (rev.ok !== true)
       add(
         'reverse.block',
         'natal',
@@ -454,17 +441,35 @@ export function patterns(c, reasoning = infer(c, false)) {
       )
     const hits = [...core, 6].filter((k) => [starPos, target].includes(ji(d, k).pos))
     if (hits.includes(0)) {
-      const next = b.palaces.find((p) => p.range[0] === d.range[0] + 10)
-      if (next && [starPos, target].includes(next.fly[3].pos))
+      // D158 逐限確認，至多取原例有據的四段，不跳過中斷的歲段。
+      const consecutive = [d]
+      while (consecutive.length < 4) {
+        const earlier = consecutive.at(-1)
+        const later = b.palaces.find((p) => p.range[0] === earlier.range[1] + 1)
+        if (!later || later.range[1] - later.range[0] !== 9 || ![starPos, target].includes(later.fly[3].pos))
+          break
+        consecutive.push(later)
+      }
+      const next = consecutive[1]
+      if (next)
         add(
           'vault.repeat',
           'decade',
           important,
-          '前後兩個大限連續引動',
-          '這一限和緊接著的下一限，命宮化忌都進入同一庫位。原書把它當作連續兩段累積條件，仍要分開看年齡和生活狀況。',
-          travel(b, d.pos, d.fly[3]) + '，下一限' + travel(b, next.pos, next.fly[3]) + '。' + why,
+          '前後' + ['', '', '兩', '三', '四'][consecutive.length] + '個大限連續引動',
+          '從這一限起，接續幾段命宮化忌都進入同一庫位。原書把它當作連續累積的條件，仍要分限看年齡和生活狀況。',
+          consecutive.map((g) => travel(b, g.pos, g.fly[3])).join('，下一限') + '。' + why,
           'D157–158',
-          { stems: d.stem + next.stem, stars: [d.fly[3].star, next.fly[3].star] },
+          {
+            stems: d.stem + next.stem,
+            stars: [d.fly[3].star, next.fly[3].star],
+            periods: consecutive.map((g) => ({
+              range: g.range,
+              pos: g.pos,
+              stem: g.stem,
+              star: g.fly[3].star,
+            })),
+          },
         )
     }
     for (const k of hits) {
@@ -873,10 +878,10 @@ export function patterns(c, reasoning = infer(c, false)) {
   conditions(c, add, reasoning.nodes)
   ordered(c, add, reasoning.nodes)
   relations(c, add, reasoning.nodes)
-  if (d) withPeriods(c, result, add)
+  if (d) withPeriods(c, result, add, reasoning)
   return result.concat(reasoning.rows)
 }
-function withPeriods(c, result, add) {
+function withPeriods(c, result, add, reasoning) {
   const { b, decade: d, year: y } = c
   const n = b.natal,
     role = (i) => roleOf(n, i),
@@ -900,7 +905,8 @@ function withPeriods(c, result, add) {
   const focus = [0, 2, 3]
   const j = n.fly[3],
     lc = b.stars.祿存
-  const multi = []
+  const bow = reasoning.nodes['bowGroup.decade']
+  const multi = bow?.value.rays ?? []
   const step = b.palaces.filter((p) => p.range[0] <= d.range[0]).length
   if (
     step === 2 &&
@@ -1027,8 +1033,6 @@ function withPeriods(c, result, add) {
 
   for (const r of core) {
     const error = jp(r)
-    if ([4, 8].includes(role(d.pos)) && core.includes(role(error.opp)))
-      multi.push({ src: r, dst: role(error.opp), pos: error.pos, star: error.star })
     if (error.pos === lc)
       add(
         'period.sandwich',
@@ -1046,7 +1050,9 @@ function withPeriods(c, result, add) {
       .fly.slice(0, 3)
       .filter((e) => own.includes(role(e.pos)))
     if (track.length) {
-      const seen = track.filter((e) => own.includes(roleOf(y, e.opp)))
+      const seen = (reasoning.contacts?.returns[r] ?? returnsToBase(c, r))
+        .filter((x) => x.lit != null && !x.cancelled && !x.borrowed)
+        .map((x) => x.e)
       if (seen.length)
         add(
           'period.core',
@@ -1072,7 +1078,7 @@ function withPeriods(c, result, add) {
         (multi.length > 1 ? '這裡有多條路徑，不能只看其中一項。' : ''),
       multi.map((a) => route(a.src, jp(a.src))).join('。'),
       'D167–169',
-      { rays: multi },
+      { rays: multi, node: bow.id },
     )
     const hit = multi.filter((a) => a.pos === y.pos)
     if (hit.length)
@@ -1139,7 +1145,8 @@ function withPeriods(c, result, add) {
       e = p.fly[3]
     if (moving.includes(branches[e.pos]) && r !== roleOf(d, e.pos)) {
       const dest = roleOf(d, e.pos)
-      const echo = e.pos === j.pos || self(b, e.pos).some((f) => f.k === 3)
+      const detail = reasoning.nodes['mobileReading.' + r]
+      const echo = detail?.value?.fixed ?? (e.pos === j.pos || self(b, e.pos).some((f) => f.k === 3))
       add(
         'horse.flow',
         'decade',
@@ -1153,7 +1160,7 @@ function withPeriods(c, result, add) {
           (echo ? '落點本來已有生年忌或自化忌，原書把靜態與運限分開記為兩層。' : ''),
         route(r, e) + '，落大限' + full(dest) + '，地支屬四馬。',
         'D165–166',
-        { src: r, dst: dest, echo },
+        { src: r, dst: dest, echo, node: detail?.id, window: detail?.value?.window },
       )
     }
     if (r === 4 && [5, 11, 2, 8].includes(role(p.fly[0].pos)))

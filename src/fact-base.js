@@ -94,7 +94,28 @@ export function factBase() {
       missing,
     })
   }
-  return { source, rule, select, nodes }
+  // 充分條件分列。先讀任一成立的分支，全部可否決才算否。失敗和未知的上游仍保留。
+  function any(type, key, ref, branches) {
+    if (!branches.length || branches.some((n) => nodes.get(n?.id) !== n || !n))
+      throw Error('缺少可核對分支 ' + type)
+    const matches = branches.filter((n) => n.ok === true)
+    const missing = branches.filter((n) => n.ok === null).map((n) => n.id)
+    const ok = matches.length ? true : missing.length ? null : false
+    return save({
+      id: type + '.' + key,
+      type,
+      ref,
+      ok,
+      value: ok ? { matches: matches.map((n) => n.id) } : null,
+      parents: branches.map((n) => n.id),
+      roots: [...new Set(matches.flatMap((n) => n.roots))],
+      checks: branches.map((n) => ({ kind: 'any', test: n.id, parent: n.id, ok: n.ok })),
+      blocked: ok === false ? branches.map((n) => n.id) : [],
+      missing: ok ? [] : missing,
+      proof: [...new Set(matches.map((n) => n.proof).filter(Boolean))].join('。'),
+    })
+  }
+  return { source, rule, any, select, nodes }
 }
 
 export function chartFacts(c) {
@@ -108,7 +129,15 @@ export function chartFacts(c) {
   function seat(star) {
     const pos = b.stars[star],
       p = b.palaces[pos]
-    const valid = p && [p.main, p.minor, p.other].some((a) => a.includes(star))
+    // B19、B63–68 的命馬按年支。排盤套件在宮格中稱天馬，須實坐且與年支表同位。
+    const annualHorse =
+      star === '命馬' &&
+      !b.partial &&
+      p &&
+      b.book?.stars.命馬 === pos &&
+      b.stars.天馬 === pos &&
+      p.minor.includes('天馬')
+    const valid = p && (annualHorse || [p.main, p.minor, p.other].some((a) => a.includes(star)))
     return db.source(
       'seat',
       star,
@@ -127,7 +156,17 @@ export function chartFacts(c) {
     return db.source(
       'ray',
       key,
-      e ? { ...e, source: clock ? tag(g) : 'palace', borrow: b.sparse ? null : e.borrow } : null,
+      e
+        ? {
+            ...e,
+            source: clock ? tag(g) : 'palace',
+            borrow: b.sparse && !b.mainComplete ? null : e.borrow,
+            borrowable:
+              b.sparse && !b.mainComplete && !b.palaces[e.opp].main.length && e.seated === '主星'
+                ? null
+                : (!b.sparse || b.mainComplete) && !!e.borrow,
+          }
+        : null,
       proof,
       e ? true : null,
     )
@@ -172,5 +211,48 @@ export function chartFacts(c) {
       ok ? true : null,
     )
   }
-  return { ...db, b, n, d, y, c, groups, scope, tag, place, seat, ray, view, context }
+  // 入、沖照、借照是不同關係。各自保留實落位置和來源，禁止將借照當成新的宮干飛化。
+  function contact(edge, g, kind = '入') {
+    if (
+      !['入', '沖', '照', '借照', '借入回沖'].includes(kind) ||
+      edge?.type !== 'ray' ||
+      db.nodes.get(edge.id) !== edge ||
+      !groups.includes(g)
+    )
+      throw Error('飛化關係不明')
+    const v = view(edge, g),
+      key = v.id + '.' + kind
+    const prior = db.nodes.get('contact.' + key)
+    if (prior) return prior
+    const borrowed = kind.startsWith('借')
+    const tests = kind === '入' ? {} : { k: kind.endsWith('沖') ? 3 : [0, 1, 2] }
+    if (borrowed) tests.borrowable = true
+    return db.rule(
+      'contact',
+      key,
+      borrowed ? 'D145、E149、E176' : 'B147、E59–61',
+      [[v, tests]],
+      () => {
+        const e = v.value,
+          target = kind === '入' ? e.pos : e.opp
+        return {
+          edge: edge.id,
+          layer: tag(g),
+          kind,
+          borrowed,
+          from: e.from,
+          source: e.source,
+          src: e.src,
+          actual: e.pos,
+          target,
+          role: roleOf(g, target),
+          natal: roleOf(n, target),
+          k: e.k,
+          star: e.star,
+        }
+      },
+      { explain: (q) => (borrowed ? q.star + kind + '至' + place(g, q.target) : '') },
+    )
+  }
+  return { ...db, b, n, d, y, c, groups, scope, tag, place, seat, ray, view, context, contact }
 }

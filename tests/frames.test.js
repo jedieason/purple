@@ -303,13 +303,15 @@ test('跨正月、閏月十五、晚子、未起限與超限不沿用舊層', ()
   assert.equal(fineTime(b, b.solar, '08:00').upper.length, 3)
   assert.equal(fineTime(b, '2199-12-01', '00:00'), null)
 })
-test('B148 日忌沖斗君要看方向，時忌不能替代，只有干化不捏造命宮', () => {
+test('日忌沖斗君只記位置，B148 月干條件不延至流日或時辰', () => {
   const b = sample()
   const seen = new Set()
   for (let i = 0; i < 12; i++) {
     const t = fineTime(b, '2026-05-' + String(i + 1).padStart(2, '0'), '07:00')
     const hit = t.layers[0].fly[3].opp === pos(t.dou)
     assert.equal(t.hit, hit)
+    assert.doesNotMatch(t.note, /行事較費力/)
+    assert.equal(t.monthHit, t.upper.at(-1).fly[3].opp === pos(t.dou))
     seen.add(hit)
     for (const g of t.layers) {
       assert.equal(g.pos, undefined)

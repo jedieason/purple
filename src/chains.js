@@ -1,3 +1,14 @@
+import { crossings } from './crossings.js'
+import { pressure } from './pressure.js'
+import { layerLinks } from './layer-links.js'
+import { contexts } from './contexts.js'
+import { configurations } from './configurations.js'
+import { resources } from './resources.js'
+import { perspectives } from './perspectives.js'
+import { sequenceRules, migrationLinks, relativeTravel } from './sequences.js'
+import { monthRules, horseTiming, phase } from './windows.js'
+import { contactRules } from './contacts.js'
+import { continuations } from './continuations.js'
 import { deriveRoles, disagreements, images, exceptions, contextMeaning } from './identities.js'
 import { temperament } from './temperament.js'
 import { frames, alternate } from './frames.js'
@@ -261,7 +272,7 @@ function authority(f) {
     publish(image, g, [4], [3], '財帛宮的衣著與印信', text + note, { support: [check, exception, has] })
     if (!y || g !== d) continue
     // 干支繞行十二位。只有大限起點或明示的已走年數能界定「已經過」。
-    const elapsed = g.range && Number.isInteger(f.c.age) ? f.c.age - g.range[0] : f.c.context?.elapsedYears
+    const elapsed = g.range && Number.isInteger(f.c.age) ? phase(f.c).elapsed : f.c.context?.elapsedYears
     const known = Number.isInteger(elapsed) && elapsed >= 0 && elapsed < 10
     const past = mod(y.pos - image.value.pos)
     const declared = Array.isArray(f.c.context?.passedBranches)
@@ -310,6 +321,8 @@ export function compose(c, legacy, calendar) {
     hidden = new Map()
   function publish(node, g, roles, topics, head, text, { supersedes = [], support = [] } = {}) {
     if (!node.ok) return
+    if (support.some((v) => f.nodes.get(v.id) !== v)) throw Error('缺少附帶條件 ' + node.id)
+    const accepted = support.filter((v) => v.ok)
     const scope = f.scope(g),
       period = g.n ? g.date || g.name : null
     const id = 'chain.' + node.id
@@ -325,13 +338,13 @@ export function compose(c, legacy, calendar) {
       ...node.output,
       id,
       ref: node.ref,
-      proof: node.proof,
+      proof: [...new Set([node, ...accepted].flatMap((v) => v.proof.split('。')).filter(Boolean))].join('。'),
       state: 'match',
       kind: '條件合讀',
       facts: {
         node: node.id,
         parents: node.parents,
-        roots: node.roots,
+        roots: [...new Set([node, ...accepted].flatMap((v) => v.roots))],
         bindings: node.bindings,
         support: support.map((v) => v.id),
         value: node.value,
@@ -354,10 +367,24 @@ export function compose(c, legacy, calendar) {
     temperament,
   ])
     fn(f)
+  legacy.contacts = contactRules(f)
+  horseTiming(f)
+  continuations(f)
   frames(f)
+  perspectives(f)
+  configurations(f)
+  resources(f)
+  contexts(f)
+  layerLinks(f)
+  pressure(f)
+  crossings(f)
+  migrationLinks(f)
   if (calendar) {
+    sequenceRules(f)
+    relativeTravel(f)
     alternate(f)
     timingRules(f)
+    monthRules(f)
     // 舊分支也回指相同的宮干或干化來源。保留原來的判定與父鏈。
     for (const node of Object.values(legacy.nodes)) {
       const sources = new Set()
@@ -385,6 +412,7 @@ export function compose(c, legacy, calendar) {
     row.topics = row.topics.filter((t) => !hidden.has([row.scope, row.period, row.facts.node, t].join('/')))
     if (row.topics.length) legacy.rows.push(row)
   }
+  for (const id of f.nodes.keys()) if (Object.hasOwn(legacy.nodes, id)) throw Error('新舊事實名稱重複 ' + id)
   Object.assign(legacy.nodes, Object.fromEntries(f.nodes))
   Object.assign(legacy.overrides, Object.fromEntries(hidden))
   return legacy

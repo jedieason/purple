@@ -19,6 +19,16 @@ export function plate(a, remove = null) {
       '月盤需有月命與月序',
     )
   if (a.year) assert.ok(index(a.year[1]) != null, '流年需有支')
+  for (const k of ['birthHour', 'small']) if (a[k] != null) assert.ok(index(a[k]) != null, k + ' 需明示地支')
+  for (const [k, max] of [
+    ['birthMonth', 12],
+    ['dayIndex', 30],
+    ['decadeIndex', 12],
+  ]) {
+    if (a[k] != null) assert.ok(Number.isInteger(a[k]) && a[k] >= 1 && a[k] <= max, k + ' 序號有誤')
+  }
+  if (a.decadeIndex != null) assert.ok(a.decade, '限序須有大限')
+  if (a.dayIndex != null) assert.ok(a.month, '日序須有月層')
   const shown = [...a.stems]
   for (const s of [a.decade, a.previous].filter(Boolean)) {
     const i = index(s[1])
@@ -29,6 +39,12 @@ export function plate(a, remove = null) {
     duplicate = new Set()
   const natal = { name: '本命', pos: index(a.life), stem: a.gz?.[0] || null }
   const bodyPos = index(a.body)
+  if (a.day || a.dayPos)
+    assert.ok(
+      a.year && a.month && a.day?.length === 2 && (a.dayPos == null || index(a.dayPos) != null),
+      '流日須有年、月及明示日干支，日命未知時省略 dayPos',
+    )
+  if (a.dou) assert.ok(a.year && index(a.dou) != null, '斗君須明示年層及地支')
   const palaces = cells.map((s, pos) => {
     const items = (Array.isArray(s) ? s : s.match(/../gu) || []).filter((x) => x !== remove)
     for (const star of items) {
@@ -61,6 +77,7 @@ export function plate(a, remove = null) {
   for (const p of palaces) p.fly = fly(p.stem)
   natal.fly = fly(natal.stem)
   const b = {
+    mainComplete: !a.sparse && main.every((s) => s in stars),
     sparse: !!a.sparse || shown.includes('?') || main.some((s) => !(s in stars)),
     palaces,
     natal,
@@ -69,6 +86,8 @@ export function plate(a, remove = null) {
     fly,
     yearGZ: a.gz,
     gender: a.gender,
+    lunarMonth: a.birthMonth,
+    slot: a.birthHour == null ? undefined : mod(index(a.birthHour) + 2),
     partial: true,
     duplicate: [...duplicate],
   }
@@ -82,14 +101,49 @@ export function plate(a, remove = null) {
   return {
     b,
     context: a.context || {},
-    decade: decade(a.decade, '大限'),
+    small: index(a.small),
+    dayIndex: a.dayIndex,
+    decadeIndex: a.decadeIndex,
+    age: Number.isInteger(a.age) ? a.age : undefined,
+    decade:
+      a.decade && Array.isArray(a.range) && a.range.length === 2
+        ? { ...decade(a.decade, '大限'), range: a.range.slice() }
+        : decade(a.decade, '大限'),
     previous: decade(a.previous, '前一大限'),
-    year: time(a.year, '流年'),
+    year: a.year ? { ...time(a.year, '流年'), dou: index(a.dou) } : null,
+    day: a.day ? { ...time(a.day, '流日'), pos: index(a.dayPos) } : null,
     timeline: a.month ? [{ ...time(a.month, '流月'), pos: index(a.monthPos), n: a.m }] : [],
   }
 }
 export function evaluate(a) {
-  if (a.birth && (a.cells || a.life || a.decade || a.stems)) throw Error('請分開圖盤與生日')
+  if (
+    a.birth &&
+    (a.cells ||
+      a.life ||
+      a.decade ||
+      a.stems ||
+      a.range ||
+      a.age != null ||
+      a.day ||
+      a.dayPos ||
+      a.year ||
+      a.month ||
+      a.previous ||
+      a.dou ||
+      [
+        'birthHour',
+        'birthMonth',
+        'small',
+        'dayIndex',
+        'decadeIndex',
+        'gender',
+        'gz',
+        'body',
+        'monthPos',
+        'm',
+      ].some((k) => a[k] != null))
+  )
+    throw Error('請分開圖盤與生日')
   const c = a.birth ? { ...period(birth(a.birth), a.targetYear), context: a.context || {} } : plate(a)
   const { b, decade, year, timeline, previous } = c
   const model = reading(c)
@@ -100,7 +154,7 @@ export function evaluate(a) {
     rows = new Map()
   const ids = (lines) =>
     lines.map((row) => {
-      const key = JSON.stringify([row.id, row.head, row.text, row.proof])
+      const key = JSON.stringify([row.id, row.head, row.text, row.proof, row.period, row.facts?.node])
       if (!rows.has(key)) rows.set(key, { ...row, index: rows.size })
       return rows.get(key).index
     })
@@ -137,7 +191,29 @@ export function evaluate(a) {
     })
     chart[g.name] = roles.map((_, r) => ids(model.turns(0, g, r, true)))
   }
+  if (c.day) {
+    const day = c.day
+    topics[day.name] = Array.from({ length: 7 }, (_, t) => ({
+      hits: [],
+      lines: ids(model.section(t, day).lines),
+      more: [],
+      turns: [],
+    }))
+    if (day.pos != null) chart[day.name] = roles.map((_, r) => ids(model.turns(0, day, r, true)))
+  }
   return {
+    daily: model.daily?.facts,
+    observations: {
+      age: c.age ?? null,
+      range: decade?.range ?? null,
+      decadeIndex: c.decadeIndex ?? null,
+      small: c.small ?? null,
+      dayIndex: c.dayIndex ?? null,
+      dou: year?.dou ?? null,
+      birthMonth: b.lunarMonth ?? null,
+      birthHour: b.slot == null ? null : branches[mod(b.slot - 2)],
+      gender: b.gender ?? null,
+    },
     id: a.id,
     method: a.birth ? 'birth' : 'chart',
     duplicate: b.duplicate,

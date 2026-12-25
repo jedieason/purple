@@ -1,3 +1,7 @@
+import { movingHorse, phaseText } from './windows.js'
+export { movingHorse } from './windows.js'
+import { returnsToBase, weakened } from './contacts.js'
+export { returnsToBase, weakened } from './contacts.js'
 import { at, roleOf, marks, full, domains, mod, branches, transform } from './chart.js'
 import {
   activation,
@@ -24,32 +28,6 @@ export function workPartnership(c) {
   const a = activation(b, d, b.natal, 0, 3, 8)
   return a?.ok ? { ji: a.e, links: a.links, overlap: a.overlap } : null
 }
-// B169 印335。第三大限的六八重疊，同類指化別相同，未要求同一顆星。
-export function weakened(c) {
-  const { b, decade: d } = c,
-    n = b.natal
-  if (!d || d.range?.[0] !== b.palaces[n.pos].range?.[0] + 20) return []
-  const birth = emitFour(b, n, 0, true)
-  if (!birth) return []
-  const pairs = [
-    [5, 7],
-    [7, 5],
-  ]
-  const matches = []
-  for (const [nr, dr] of pairs) {
-    const target = at(n, nr)
-    if (target !== at(d, dr)) continue
-    for (const original of birth.filter((e) => e.pos === target)) {
-      const hits = []
-      for (let i = 0; i < 12; i++) {
-        const e = emission(b, d, i, original.k)
-        if (e?.pos === target) hits.push(e)
-      }
-      if (hits.length) matches.push({ original, hits, nr, dr })
-    }
-  }
-  return matches
-}
 // B147 先看落點自化，再查對宮射忌及同時相遇的條件。B147 的歷驗不當作總分。
 export function incoming(b, edge) {
   if (!edge || edge.k !== 3) return null
@@ -60,20 +38,6 @@ export function incoming(b, edge) {
   const hard = against || local.length === 0 || local.includes(3)
   const easing = local.filter((k) => k !== 3)
   return { local, against, hard, easing, conflict: hard && !!easing.length }
-}
-// E148–149 只把大限的同一條三吉從本命對到流年。不能用流年自己的四化替換。
-export function returnsToBase(c, r) {
-  const { b, decade: d, year: y } = c
-  const rays = owned.includes(r) && d && emitFour(b, d, r)
-  if (!rays) return []
-  return rays
-    .slice(0, 3)
-    .filter((e) => owned.includes(e.natal))
-    .map((e) => ({
-      e,
-      lit: y && owned.includes(roleOf(y, e.opp)) ? roleOf(y, e.opp) : null,
-      cancelled: weakened(c).some((x) => x.original.k === e.k && x.original.pos === e.pos),
-    }))
 }
 // B171 的遠行宮干法。按大對本、年對本或大、月對大或年。
 // 原父疾星不能化祿忌才使用後備四正。空缺資料與無可化的坐星分開。
@@ -110,7 +74,7 @@ export function journey(c, g) {
             : null
       results.push({
         e,
-        dst: dst.length ? dst.map((h) => place(b, h, e.pos)) : [home(b, e) + '的四馬位'],
+        dst: dst.length ? dst.map((h) => place(b, h, e.pos)) : [home(b, e) + (toHorse ? '的四馬位' : '')],
         fallback,
         style,
         road: road.includes(z),
@@ -191,15 +155,6 @@ export function alignedTrio(c) {
       .map(({ e }) => ({ e, annualRole: roleOf(y, e.pos) })),
   )
 }
-// D166 第二類拆馬。本命宮職是連結，落點當期宮職是重疊。
-// 大命發射才查限末，不套到其他發射宮。
-export function movingHorse(c, r) {
-  const { b, decade: d } = c
-  const e = d && emission(b, d, r, 3)
-  if (!e || !'寅申巳亥'.includes(branches[e.pos])) return null
-  const left = d.range?.[1] - c.age
-  return { e, late: r === 0 && left >= 0 && left < 3, link: e.natal, overlay: e.dst }
-}
 // D208。先核同一大財的祿和忌，再以兄友的忌入宮為新起點。只查書中指定的一次續查。
 export function peerRelay(c) {
   const { b, decade: d } = c
@@ -279,7 +234,7 @@ export function crossReadings(c, g, r) {
   if (decade) {
     const horse = movingHorse(c, r)
     if (horse) {
-      const { e, late, link, overlay } = horse
+      const { e, emphasis, window, link, overlay } = horse
       add(
         'horse',
         '變動牽涉哪兩件事',
@@ -297,11 +252,10 @@ export function crossReadings(c, g, r) {
               '，再對照這十年在' +
               domains[overlay] +
               '上的變化。') +
-          (r === 0
-            ? late
-              ? '目前在這個大限的最後三年，書中另看原有安排容易調整。'
-              : '大限命宮發出這條忌，原書對最後三年另有提醒，現在還沒到這一段。'
-            : '這條忌不是由大限命宮發出，不能據此指定限末三年。') +
+          (emphasis
+            ? '這條忌由大限' + full(r) + '發出，屬於原書特別留意的三宮。'
+            : '這一宮可類推觀察，另查命、財、官的條件。') +
+          phaseText(window) +
           '有變動仍可能有成果。',
         e.path + '，落在四馬地，疊' + home(b, e) + '。',
         'D166',
@@ -553,10 +507,23 @@ export function crossReadings(c, g, r) {
           : '由大限的' +
               full(r) +
               '發出，落回本命的' +
-              [...new Set(hits.map((x) => domains[x.e.natal]))].join('、') +
+              [...new Set(hits.map((x) => domains[x.natal]))].join('、') +
               '。原書重視長期留下的成果，分開看短期機會。',
         hits
-          .map(({ e, lit }) => e.path + '，入' + home(b, e) + (annual ? '，照流年' + full(lit) : ''))
+          .map(
+            ({ e, lit, borrowed, natal, interference }) =>
+              place(b, d, e.from) +
+              '的' +
+              e.star +
+              '化' +
+              e.mark +
+              '實入' +
+              home(b, e) +
+              (borrowed
+                ? '，另借照本命' + full(natal) + (interference ? '，同源化忌也沖至此，須分查收支' : '')
+                : '') +
+              (annual ? '，照流年' + full(lit) : ''),
+          )
           .join('。') + '。',
         'E148–149',
       )
@@ -575,9 +542,9 @@ export function movementSequence(c, g) {
     travel = emission(b, d, 6, 3)
   if (!edge || !travel) return []
   const test = (e, groups) => groups.filter((a) => [0, 6, 3, 9].includes(roleOf(a, e.pos)))
-  const primary = has(edge, [0, 6, 3, 9]) || '寅申巳亥'.includes(branches[edge.pos])
-  if (!primary || !test(travel, [n]).length) return []
-  chain.push({ a: edge, b: travel, target: [n] })
+  const hit = (e) => test(e, [n, d]).length || '寅申巳亥'.includes(branches[e.pos])
+  if (!hit(edge) || !hit(travel)) return []
+  chain.push({ a: edge, b: travel, target: [n, d] })
   for (let i = 2; i < order.length; i++) {
     const group = order[i],
       targets = order.slice(i - 2, i + 1)

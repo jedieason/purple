@@ -1,3 +1,5 @@
+import { dailyWindow } from './day-window.js'
+import { monthOpposes } from './windows.js'
 import { clockEvidence, dayTurns } from './inference-core.js'
 import { Solar } from 'lunar-typescript'
 import { stems, branches, marks, mod, transform, roleOf, period } from './chart.js'
@@ -59,7 +61,7 @@ export function meanTime(date, time, longitude, zone, dst) {
     after,
   }
 }
-// 只有日干、時干發射，沒有虛設的日命或時命。B148 斗君只和日忌對照。
+// 只有日干、時干發射，沒有虛設的日命或時命。B148 印293第五項是流月干。日沖只保留位置對照，不能據以判當天。
 export function fineTime(b, date, time) {
   const fields = dayHour(date, time)
   if (
@@ -86,6 +88,7 @@ export function fineTime(b, date, time) {
   })
   const evidence = clockEvidence(b, layers, ctx.year.dou)
   const hit = evidence[0].ok
+  const monthHit = monthOpposes(ctx, m)
   const relay = dayTurns(ctx, m, evidence[0])
   return {
     ...fields,
@@ -96,14 +99,15 @@ export function fineTime(b, date, time) {
     dou: branches[ctx.year.dou],
     month: m.name,
     hit,
+    monthHit,
+    dayWindow: dailyWindow(b, ctx.year, m, layers[0]),
     note:
       (hit == null
         ? '日忌或斗君位置未能核定。'
         : hit
-          ? '日干的' +
-            layers[0].fly[3].star +
-            '化忌正沖斗君。書中把這一天列作行事較費力的情況，沒有把同一條判法推到時辰。'
+          ? '日干的' + layers[0].fly[3].star + '化忌正沖斗君。這裡只核對位置，不能據此判定當天順逆。'
           : '日忌沒有正沖斗君。單看這一條，不能判定當天順逆。') +
+      (monthHit ? '月干化忌沖斗君，這項提醒只適用於本月的安排。' : '') +
       (relay.matches.length
         ? '日忌落在' +
           branches[relay.steps[0].pos] +

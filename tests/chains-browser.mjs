@@ -63,6 +63,9 @@ for (const engine of [chromium, webkit]) {
         for (const id of ['natal', 'decade', 'yearly', 'monthly']) {
           const block = await page.locator('#' + id).textContent()
           assert.ok(block.length > 50)
+          if (id === 'decade' && t === 3) assert.match(block, /大限財帛宮的變動時段.*小財庫/s)
+          if (id === 'natal' && t === 0) assert.match(block, /籌劃與發揮/)
+          if (id === 'decade' && t === 0) assert.match(block, /大限的外出條件/)
           values.push(block)
           if (id === 'decade' && [2, 3].includes(t)) assert.match(block, /共同經營的收支.*同一筆收支關係/s)
         }
@@ -81,6 +84,13 @@ for (const engine of [chromium, webkit]) {
       assert.doesNotMatch(await page.locator('#decade').textContent(), /共同經營的收支/)
       await tap('edit')
       await enter(1971)
+      await tap('topic.0')
+      for (const idx of [0, 3]) {
+        await tap('month.' + idx)
+        const output = await page.locator('#monthly').textContent()
+        assert.match(output, /流月的外出條件.*第一路.*遷移一路/s)
+        values.push(output)
+      }
       await tap('topic.6')
       await tap('month.3')
       const month = await page.locator('#monthly').textContent()

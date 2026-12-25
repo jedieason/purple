@@ -351,6 +351,8 @@ export function relations(c, add, nodes) {
     const marks = [...new Set(links.flatMap((e) => e.marks))].sort()
     const names = ['自己樂意出去', '傾向事先規畫', '重視求知與文化收穫', '受情勢推動而出門']
     const both = all.includes(0) && all.includes(3)
+    const group = nodes?.['travelLinks.' + scope]
+    const together = group?.value?.together ?? links.some((v) => v.rank === 3)
     const repeat = prior.length > 0
     const far = links.some((v) => v.road)
     const weak = links.every((v) => !v.direct.length)
@@ -362,13 +364,13 @@ export function relations(c, add, nodes) {
       '遷移宮飛到父母宮或從對面照過來。' +
         marks.map((k) => names[k]).join('，也可能') +
         '。' +
-        (both ? '祿、忌皆見，原書列為較強的組合。' : '') +
+        (together ? '同一遷移宮的祿、忌都連到同一條父疾線，原書列為較強的組合。' : '') +
         (weak ? '這裡只從疾厄照父母，力道比直接飛入弱。' : '') +
         (far ? '父母宮在四馬地，移動的傾向再加強。' : '') +
         (repeat ? '兩個時期都出現這個條件，書中也會考慮在海外停留一段時間的可能。' : ''),
       [...prior, ...links].map((v) => v.proof).join('。'),
       'E118–121',
-      { weak, far, both, repeat, marks },
+      { weak, far, both, together, repeat, marks, node: group?.id },
     )
   }
   if (!d) return

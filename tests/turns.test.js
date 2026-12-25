@@ -657,6 +657,8 @@ test('B171 四馬遠行、後備四正、突然計畫分開，E120 流月另核�
   const c = chart(1962, 1, 13, 1, '女', 15)
   assert.ok(journey(c, c.b.natal).length)
   assert.ok(journey(c, c.decade).some((v) => v.fallback))
+  for (const j of journey(c, c.decade).filter((v) => v.fallback))
+    assert.equal(j.dst[0].includes('四馬位'), j.road)
   assign(c.b, { 太陽: 5 })
   assert.ok(!journey(c, c.decade).some((v) => v.fallback))
   for (const [z, type] of [

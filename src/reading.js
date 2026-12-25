@@ -1,3 +1,4 @@
+import { dayReading } from './day-window.js'
 import { resolve, byTopic } from './resolve.js'
 import { natalTurns, pivotReading } from './turn-readings.js'
 import { periodTurns, studyTurns } from './turn-periods.js'
@@ -30,17 +31,33 @@ export function reading(c) {
   const { b } = c,
     reasoning = infer(c),
     all = resolve(patterns(c, reasoning), reasoning, b)
+  const daily = c.day ? dayReading(c) : null
   const scope = (g) => (g === b.natal ? 'natal' : g === c.decade ? 'decade' : g === c.year ? 'year' : 'month')
+  const current = (x, g) => x.scope === scope(g) && (x.period == null || x.period === (g.date || g.name))
   function select(t, layer) {
-    return byTopic(all, scope(layer), t)
+    return byTopic(
+      all.filter((x) => current(x, layer)),
+      scope(layer),
+      t,
+    )
   }
   function periodLines(lines, layer) {
     const key =
-      layer === c.year
-        ? 'year'
-        : 'month.' + [b.natal, c.decade, c.year, ...(c.timeline || [])].filter(Boolean).indexOf(layer)
+      layer === c.decade
+        ? 'decade'
+        : layer === c.year
+          ? 'year'
+          : 'month.' + [b.natal, c.decade, c.year, ...(c.timeline || [])].filter(Boolean).indexOf(layer)
     const repeated = reasoning.nodes['repeated.' + key]
     return lines.flatMap((row) => {
+      if (['cash.period', 'cash.year', 'cash.month'].includes(row.id)) {
+        const proof = reasoning.nodes['stage.cash.' + key]
+        return proof?.ok ? [{ ...row, facts: { ...row.facts, node: proof.id, parents: proof.parents } }] : []
+      }
+      if (row.id === 'dou.month') {
+        const proof = reasoning.nodes['monthClash.' + key]
+        return proof?.ok ? [{ ...row, facts: { ...row.facts, node: proof.id, parents: proof.parents } }] : []
+      }
       if (row.id !== 'concerns.three') return [row]
       return repeated?.ok
         ? [{ ...row, facts: { ...row.facts, node: repeated.id, parents: repeated.parents } }]
@@ -48,13 +65,12 @@ export function reading(c) {
     })
   }
   function turns(t, layer, role = topics[t][2], chartMode = false) {
+    if (daily && layer === c.day) return chartMode && [0, 10, 11].includes(role) ? daily.rows : []
     const baseline = layer === b.natal
-    const extra = chartMode
-      ? reasoning.rows.filter((x) => x.scope === scope(layer) && x.roles.includes(role))
-      : []
+    const extra = chartMode ? reasoning.rows.filter((x) => current(x, layer) && x.roles.includes(role)) : []
     if (chartMode) {
       for (const x of Object.values(reasoning.nodes)) {
-        if (x.reading?.scope === scope(layer) && x.reading.roles.includes(role))
+        if (x.reading && current(x.reading, layer) && x.reading.roles.includes(role))
           extra.push({
             ...x.reading,
             id: 'chain.' + x.id,
@@ -90,11 +106,36 @@ export function reading(c) {
       if (chartMode) rows.push(pivotReading(b, layer, role))
     }
 
+    rows = rows.flatMap((x) => {
+      if (x.id !== 'turn.movement') return [x]
+      const key = layer.n
+        ? 'month.' + [b.natal, c.decade, c.year, ...c.timeline].filter(Boolean).indexOf(layer)
+        : scope(layer)
+      const stage = reasoning.nodes['stage.travel.' + key]
+      return stage?.ok ? [{ ...x, facts: { node: stage.id, parents: stage.parents } }] : []
+    })
     return [...rows, ...extra]
   }
   function section(t, layer) {
+    if (daily && layer === c.day) return { hits: [], lines: t === 6 ? daily.rows : [], limited: true }
     const hits = select(t, layer)
-    if (b.partial) return { hits, lines: periodLines(periodReadings(c, t, layer), layer), limited: true }
+    if (b.partial) {
+      const lines = periodLines(periodReadings(c, t, layer), layer)
+      if (layer.n && !t) {
+        const proof = Object.values(reasoning.nodes).find(
+          (x) => x.type === 'monthClash' && x.reading && current(x.reading, layer),
+        )
+        if (proof)
+          lines.push({
+            ...proof.reading,
+            ref: proof.ref,
+            id: 'dou.month',
+            proof: proof.proof,
+            facts: { node: proof.id },
+          })
+      }
+      return { hits, lines, limited: true }
+    }
     if (layer === b.natal) {
       const r = topics[t][2],
         p = b.palaces[at(b.natal, r)]
@@ -153,7 +194,7 @@ export function reading(c) {
       )
     } else if (!t) lines.push(linked(b, layer))
 
-    return { tr, l, lines: periodLines(lines, layer), hits }
+    return { tr, l, lines: periodLines(layer.n ? [...hits, ...lines] : lines, layer), hits }
   }
-  return { reasoning, all, section, turns }
+  return { reasoning, all, section, turns, daily }
 }
