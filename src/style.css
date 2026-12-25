@@ -1046,12 +1046,30 @@ b.body {
   font-weight: 600;
   box-shadow: 0 1px 4px #37274619;
 }
+/* Match the inner curve of the 1px frame in both chart layouts. */
+.grid,
+.wheel {
+  --chart-radius: 16px;
+  --corner: calc(var(--chart-radius) - 1px);
+}
+:is(.grid, .wheel) > [data-do="go.3"] {
+  border-top-left-radius: var(--corner);
+}
+:is(.grid, .wheel) > [data-do="go.6"] {
+  border-top-right-radius: var(--corner);
+}
+:is(.grid, .wheel) > [data-do="go.9"] {
+  border-bottom-right-radius: var(--corner);
+}
+:is(.grid, .wheel) > [data-do="go.0"] {
+  border-bottom-left-radius: var(--corner);
+}
 .grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   grid-template-rows: repeat(4, minmax(122px, auto));
   border: 1px solid var(--edge);
-  border-radius: 16px;
+  border-radius: var(--chart-radius);
   overflow: hidden;
   background: var(--edge);
   gap: 1px;
@@ -1149,8 +1167,9 @@ b.body {
 .legend {
   text-align: center;
 }
-.facts {
-  padding: 8px 18px;
+.card.facts {
+  --inset: 18px;
+  padding: 0 var(--inset);
 }
 .facts[open] {
   padding-bottom: 16px;
@@ -1629,7 +1648,7 @@ summary:active {
     padding: 7px 5px;
   }
   .grid {
-    border-radius: 12px;
+    --chart-radius: 12px;
     grid-template-rows: repeat(4, minmax(110px, auto));
   }
   .cell {
@@ -1654,8 +1673,8 @@ summary:active {
     flex: 1;
     padding: 6px 2px;
   }
-  .facts {
-    padding: 8px 14px;
+  .card.facts {
+    --inset: 14px;
   }
   .legend br {
     display: none;
@@ -1840,10 +1859,27 @@ summary:active {
   background: white;
   border-radius: 14px;
   margin: 12px 0;
-  padding: 0 15px;
+  --inset: 15px;
+  padding: 0 var(--inset);
   color: var(--body);
   font-size: var(--label);
   line-height: 1.7;
+}
+/* A bordered disclosure owns the full header, including its side gutters. */
+:is(.perspective, .facts) > summary {
+  width: auto;
+  max-width: none;
+  margin-inline: calc(-1 * var(--inset));
+  padding-inline: var(--inset);
+  justify-content: space-between;
+  border-radius: inherit;
+}
+:is(.perspective, .facts)[open] > summary {
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+}
+.facts > summary {
+  min-height: 60px;
 }
 .perspective[open] {
   padding-bottom: 14px;
@@ -1981,7 +2017,7 @@ summary:active {
   grid-template-columns: repeat(4, minmax(0, 1fr));
   grid-template-rows: repeat(4, minmax(175px, auto));
   gap: 1px;
-  border-radius: 16px;
+  border-radius: var(--chart-radius);
   overflow: hidden;
   border: 1px solid var(--edge);
   background: var(--edge);
@@ -2175,7 +2211,7 @@ summary:active {
 }
 @media (max-width: 480px) {
   .perspective {
-    padding-inline: 11px;
+    --inset: 11px;
   }
   .inspector label {
     flex-basis: 118px;
@@ -2183,7 +2219,6 @@ summary:active {
   .inspector :is([data-tool='time'], [data-tool='both']) label {
     flex-basis: 100%;
   }
-
 }
 @media print {
   .wheel {
