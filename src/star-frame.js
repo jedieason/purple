@@ -85,8 +85,13 @@ export function structureSummary(c) {
     life = structure(b, b.natal.pos)
   if (!life) return ''
   const direct = life.kind === '殺破狼'
-  const body = b.palaces[b.natal.pos].main.map((s) => starFrame(b, s)?.body).filter(Boolean)
-  const inner = body.length ? '從命宮主星再看內在，' + body.map((x) => x.star + x.mode).join('、') + '。' : ''
+  const body = b.palaces[b.natal.pos].main
+    .map((s) => {
+      const f = starFrame(b, s)
+      return f?.complete && f.body ? s + '的第六位有' + bodyDescription(f) : ''
+    })
+    .filter(Boolean)
+  const inner = body.length ? '從命宮主星再看內在，' + body.join('。') + '。' : ''
   const step = d && structure(b, d.pos)
   const text = direct
     ? '遇到新局面，通常先動手，再從實作中修正。'
@@ -157,4 +162,91 @@ export function starPair(b, star, g = b.natal) {
     edges,
     proof: edges.map((e) => e.star + e.mark + '在' + full(b.palaces[e.pos].role)).join('、'),
   }
+}
+
+// 各星「星盤結構」下段取用的相對位置。只列圖、文均能定位的部分。
+// 天相的章圖另作保留檢查，這裡只按 C70 取其體，不借用該頁判詞。
+const topicsByStar = {
+  紫微: {
+    1: '與人來往的方式',
+    3: '對待子女和家中事務',
+    4: '看待收支的方式',
+    5: '如何看待自己',
+    8: '處理事情的方式',
+  },
+  天機: { 11: '與長輩相處及內在想法', 2: '對待伴侶', 3: '對待子女', 4: '面對財務', 7: '待人交友' },
+  太陽: { 1: '與人交際', 2: '對待伴侶', 9: '對待家宅與子女', 10: '內心取向如何影響收支' },
+  武曲: { 1: '人際往來', 8: '做事方式', 9: '對待家宅與子女', 4: '金錢觀與收支' },
+  天同: { 7: '人際往來', 8: '做事方式', 3: '對待子女與家宅', 10: '內心取向如何影響收支' },
+  廉貞: { 7: '人際往來', 8: '做事方式', 9: '對待家宅與子女', 4: '金錢觀與收支' },
+  天府: { 7: '交際方式', 8: '做事方式', 9: '對待家宅與子女', 10: '內在偏好' },
+  太陰: { 1: '與人往來', 8: '做事方式', 9: '家宅安排', 3: '對待子女', 10: '內心取向如何影響收支' },
+  貪狼: { 1: '對待同輩', 2: '對待伴侶', 8: '做事方式', 9: '家宅與子女', 10: '內心取向如何影響收支' },
+  巨門: {
+    1: '人際往來',
+    2: '伴侶關係與做事方式',
+    9: '對待家宅',
+    10: '內心取向如何影響收支',
+    5: '自身身心的表現',
+  },
+  天梁: {
+    1: '對待同輩',
+    7: '人際往來',
+    2: '與伴侶相處及做事方式',
+    3: '對待子女與家宅',
+    4: '收支情形',
+    11: '對待長輩',
+    5: '自身身心的表現',
+  },
+  七殺: { 1: '交際方式', 2: '對待伴侶', 8: '做事方式', 3: '子女與家宅', 4: '收支與內心取向' },
+  破軍: { 8: '做事方式及對待伴侶', 9: '對待家宅與子女', 4: '收支與內心取向', 7: '對待同輩' },
+}
+// C149 點明的星系關係。不能因為同宮，便把另系的化星算作該相對宮的那一顆。
+const purpleLinks = {
+  甲: [
+    [0, 8],
+    [2, 4],
+    [3, 3],
+  ],
+  丙: [
+    [0, 5],
+    [3, 8],
+  ],
+  戊: [[3, 1]],
+  庚: [
+    [0, 3],
+    [1, 4],
+    [3, 5],
+  ],
+  壬: [
+    [1, 0],
+    [3, 4],
+  ],
+}
+export function frameContext(b, f) {
+  if (!f?.complete || !seated(b, f.star) || b.stars[f.star] !== f.pos) return null
+  const sixth = f.slots[5],
+    notes = topicsByStar[f.star] || {}
+  const locations = f.slots.flatMap((v) => {
+    if (!v.star || !notes[v.relative]) return []
+    return [{ ...v, meaning: notes[v.relative] }]
+  })
+  const list = f.star === '紫微' && purpleLinks[b.natal.stem]
+  const hits = list
+    ? list.map(([k, r]) => {
+        const edge = emission(b, b.natal, 0, k, true),
+          slot = f.slots[r]
+        if (!edge || edge.pos !== slot.pos || slot.star !== edge.star) return null
+        return { ...slot, mark: edge.mark }
+      })
+    : []
+  return { locations, sixth, links: hits.every(Boolean) ? hits : [] }
+}
+export function bodyDescription(f) {
+  if (!f?.body || !f.complete) return '本體關係待核'
+  const seat = f.slots[5].star
+  return (
+    (seat ? seat + '實坐' : '') +
+    (f.body.mode === '對宮照' ? (seat ? '，另有' : '') + f.body.star + '從對宮照入' : '')
+  )
 }

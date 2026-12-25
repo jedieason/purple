@@ -1,6 +1,6 @@
 import { full, roles, branches, mod } from './chart.js'
 import { graph, starViews, peerCases } from './chart-graph.js'
-import { structure, structureSummary } from './star-frame.js'
+import { structure, structureSummary, frameContext, bodyDescription } from './star-frame.js'
 const badge = (e) => '<b class="m' + e.k + '">' + e.mark + '</b>'
 const link = (i, label) => '<button type="button" data-do="go.' + i + '">' + label + '</button>'
 const rows = (items) => items.join('')
@@ -17,9 +17,12 @@ export function starReading(c, p, g) {
       const note = focus
         ? f.star + '的' + full(focus.relative) + '是' + focus.star + '，落在本命' + full(focus.natal) + '。'
         : ''
-      const body = f.body
-        ? '第六位在' + target(b, f.body.target) + '，取' + f.body.star + f.body.mode + '。'
-        : '本體關係待核。'
+      const ctx = frameContext(b, f)
+      const meanings = new Map(ctx?.locations.map((x) => [x.relative, x.meaning]))
+      const body =
+        ctx && f.body
+          ? '第六位在' + target(b, f.body.target) + '，' + bodyDescription(f) + '。'
+          : '本體關係待核。'
       return (
         '<details class="perspective"><summary>' +
         f.star +
@@ -29,6 +32,17 @@ export function starReading(c, p, g) {
         note +
         body +
         '</p>' +
+        (ctx?.links.length
+          ? '<p>生年' +
+            b.natal.stem +
+            '干牽動紫微星系的' +
+            ctx.links
+              .map(
+                (x) => full(x.relative) + '（' + x.star + '化' + x.mark + '，在本命' + full(x.natal) + '）',
+              )
+              .join('、') +
+            '。這裡依生年干查看，和下方的宮干分開。</p>'
+          : '') +
         (pair ? '<p class="callout">' + pair.proof + '。' + pair.text + '</p>' : '') +
         '<p class="note">以' +
         f.star +
@@ -47,6 +61,7 @@ export function starReading(c, p, g) {
                 '　本' +
                 roles[v.natal] +
                 (g === b.natal ? '' : '　' + g.name + roles[v.layer]) +
+                (meanings.has(v.relative) ? '</small><small>' + meanings.get(v.relative) : '') +
                 '</small>',
             ),
           ),

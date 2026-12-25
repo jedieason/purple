@@ -464,3 +464,48 @@ test('A6 天機須實坐兄弟，D95 分開巨門忌去向、同源合流及命�
     assert.equal(get(b, 7), undefined)
   }
 })
+test('C70–71 與各星圖分開讀第六位實星及對照，單方缺星不猜題義', async () => {
+  const { frameContext, bodyDescription } = await import('../src/star-frame.js')
+  const b = sample()
+  const run = (s) => frameContext(b, starFrame(b, s))
+  assert.match(bodyDescription(starFrame(b, '天梁')), /天府實坐.*七殺從對宮照/)
+  assert.match(bodyDescription(starFrame(b, '巨門')), /破軍實坐.*天相從對宮照/)
+  assert.equal(bodyDescription(starFrame(b, '紫微')), '天同實坐')
+  assert.equal(bodyDescription(starFrame(b, '天機')), '紫微從對宮照入')
+  assert.equal(run('太陰').locations.find((x) => x.meaning.includes('收支')).star, '巨門')
+  for (const s of b.palaces.flatMap((p) => p.main)) {
+    const ctx = run(s)
+    for (const x of ctx.locations) {
+      assert.equal(x.pos, b.stars[x.star])
+      assert.equal(x.natal, b.palaces[x.pos].role)
+    }
+  }
+  b.palaces[b.stars.天府].main = []
+  assert.equal(run('天梁'), null)
+  assert.equal(bodyDescription(starFrame(b, '天梁')), '本體關係待核')
+})
+test('C149 紫微星系明列的五干各宮聯動，不能以他星或不完整的一組替代', async () => {
+  const { frameContext } = await import('../src/star-frame.js')
+  const byStem = {
+    甲: ['廉貞祿8', '武曲科4', '太陽忌3'],
+    丙: ['天同祿5', '廉貞忌8'],
+    戊: ['天機忌1'],
+    庚: ['太陽祿3', '武曲權4', '天同忌5'],
+    壬: ['紫微權0', '武曲忌4'],
+  }
+  for (let i = 0; i < 10; i++) {
+    const b = sample(1944 + i)
+    const read = () => frameContext(b, starFrame(b, '紫微')).links
+    assert.deepEqual(
+      read().map((x) => x.star + x.mark + x.relative),
+      byStem[b.natal.stem] || [],
+    )
+    for (const h of read()) {
+      const e = b.natal.fly.find((x) => x.star === h.star),
+        star = e.star
+      e.star = '天府'
+      assert.deepEqual(read(), [])
+      e.star = star
+    }
+  }
+})

@@ -123,10 +123,15 @@ try {
       await cell(i).click()
       assert.equal(await cell(i).getAttribute('aria-pressed'), 'true')
       assert.equal(await page.locator('.picked b').count(), 4)
+      if (i === 3) {
+        await page.locator('#palace summary').filter({ hasText: '紫微的星盤' }).click()
+        assert.match(await page.innerText('#palace'), /生年甲干牽動紫微星系.*廉貞化祿.*武曲化科.*太陽化忌/s)
+      }
       if (i === 10) {
         const detail = page.locator('#palace summary').filter({ hasText: '太陰的星盤' })
         await detail.click()
         assert.match(await page.innerText('#palace'), /太陰的福德宮是巨門/)
+        assert.match(await page.innerText('#palace'), /內心取向如何影響收支/)
       }
       await check()
     }
