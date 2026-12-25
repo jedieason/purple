@@ -1,6 +1,6 @@
 // E35–42、49–61。起點算第一宮，沿宮職順序數。角色為 0–11，ordinal 為 1–12。
 // 回傳原位的描述，不複製星曜，也不將相對的「疾厄」寫回命盤。
-import { at, roleOf, mod, full, transform, marks } from './chart.js'
+import { at, roleOf, mod, full, roles, transform, marks } from './chart.js'
 import { borrowing } from './borrow.js'
 const valid = (n) => Number.isInteger(n) && n >= 0 && n < 12
 const sides = ['我', '他', '他', '他', '我', '我', '兩用', '他', '我', '我', '我', '他']
@@ -286,4 +286,47 @@ export function exchange(lu, ji) {
     add('outside', y === '他' && hit)
   }
   return hits
+}
+
+// E42、59–61。轉位只給座標。迭代必須逐步承接，回到已走過的宮即止。
+export function pivotPath(b, g, r, ordinals) {
+  if (!Array.isArray(ordinals) || !ordinals.length || ordinals.length > 12) return null
+  const trail = [],
+    seen = new Set([r])
+  for (const ordinal of ordinals) {
+    const slot = pivot(b, g, r)?.slots[ordinal - 1]
+    if (!slot || !Number.isInteger(ordinal)) return null
+    trail.push({ ...slot, base: r })
+    if (seen.has(slot.role)) return { trail, status: 'cycle' }
+    seen.add(slot.role)
+    r = slot.role
+  }
+  return { trail, status: 'complete' }
+}
+
+// C475–476。以同一發射者在本層或上層的實入為連結，重疊另查。
+// subject 是所問宮職，anchor 是要連結的宮職。主線不能再充當旁證。
+export function activation(b, g, upper, sourceRole, subject, anchor, k = 3) {
+  if (
+    ![sourceRole, subject, anchor].every(valid) ||
+    subject === anchor ||
+    !valid(g?.pos) ||
+    !valid(upper?.pos)
+  )
+    return null
+  const rays = [0, 1, 2, 3].map((m) => emission(b, g, sourceRole, m))
+  const e = rays[k]
+  const touches = (x) => x && (x.dst === anchor || roleOf(upper, x.pos) === anchor)
+  const links = rays.filter((x) => x && x.k !== k && x.k !== 3 && touches(x))
+  const overlap = []
+  if (g !== upper)
+    for (const r of new Set([sourceRole, subject])) {
+      if (at(g, r) === at(upper, anchor))
+        overlap.push(layerName(g) + roles[r] + '疊' + layerName(upper) + roles[anchor])
+    }
+  const trigger = e ? e.dst === subject || roleOf(upper, e.pos) === subject : null
+  const bridge =
+    links.length > 0 || overlap.length > 0 ? true : rays.slice(0, 3).includes(null) ? null : false
+  const ok = trigger === false || bridge === false ? false : trigger && bridge ? true : null
+  return { ok, trigger, bridge, links, overlap, e, subject, anchor }
 }

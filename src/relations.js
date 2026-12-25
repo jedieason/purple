@@ -113,7 +113,7 @@ export function homeLinks(b, d) {
   return out
 }
 
-export function relations(c, add) {
+export function relations(c, add, nodes) {
   const { b, decade: d, year: y } = c,
     n = b.natal
   const house = (a, r) => b.palaces[at(a, r)]
@@ -482,6 +482,8 @@ export function relations(c, add) {
   }
   const a = job.fly[3]
   for (const r of [1, 7]) {
+    const usage = nodes?.['usage.decade.8.' + (r === 1 ? 6 : 12) + '.3']
+    if (nodes && !usage?.ok) continue
     const destinations = [n, d].filter((g) => roleOf(g, a.pos) === r)
     if (!destinations.length) continue
     const mechanism =
@@ -500,7 +502,7 @@ export function relations(c, add) {
       '這一條由大限官祿宮發出，所以用工作的角度讀。' + mechanism,
       destinations.map((g) => describe(d, job, a, g)).join('。'),
       'E435',
-      { star: a.star },
+      { star: a.star, node: usage?.id, identity: usage?.value.identity },
     )
   }
   if (joy.fly[3].pos === at(d, 8))

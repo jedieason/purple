@@ -104,3 +104,13 @@ npm run dev
 - 瀏覽器測試包括 320、390、768、1024、1440 像素寬度及 2026 年農曆換年，涵蓋輸入、切換主題、選取年月與重新開盤。
 
 私有研究環境使用 [掃描腳本](scripts/scan.py) 和 [索引腳本](scripts/index-books.py) 將 OCR、查表條目與 PDF 頁序關聯。腳本對應特定版本與檔案排序，需另備原書、Tesseract 直排繁體語言包、pypdfium2、Pillow 與支援 FTS5 的 SQLite。OCR 只用於搜尋，直排文字、圖表和數字可能有誤。前端不讀取原書或本機資料庫。
+
+## 分層推導與重跑
+
+[事實集](src/fact-base.js) 以發射宮和化別識別宮干飛化。生年、太歲和各月干分開，投射到不同層保留同一來源。每次排盤或換年都重建事實。沿 `parents` 可查上游，`roots` 列出來源，`checks` 保留必要、排除、附帶與變數核對。`ok` 為 true、false、null，依次表示成立、不符、缺資料。較窄判義只覆蓋同一層次、相同主題的上位說法。
+
+[體用與轉化](src/frames.js)、[宮位與角色](src/identities.js)、[進退馬](src/jumps.js)、[剛柔變化](src/temperament.js)、[同源與隨化](src/changes.js) 透過 [合讀](src/chains.js) 供主題與命盤使用。三層命父福另計文昌、文曲引出的隨化，疾厄六軸保留原計數。命盤無法驗證日常外出、實際物品或關係變化，文字保留必要條件。不同章法未取得完整依據的部分仍待核對。
+
+從標準輸入提供一筆 JSON 或陣列給 `node scripts/evaluate-chart.mjs`。生日模式用 `birth` 與 `targetYear`。圖盤模式用 `life`、`stems`、`cells`，自寅起列十二宮，未知宮干用問號。另可給 `gz`、`body`、`decade`、`previous`、`year`，流月須同時給 `month`、`monthPos`、`m`。不得混用生日與圖盤。輸出的 topics、chart 以索引指向 rows，核對時還要看該條推論是否被實際主題選取。
+
+`npm test` 包含[變形和撤回測試](tests/chains.test.js)。本機開發站啟動後，`node tests/chains-browser.mjs` 用 Chrome 和 Playwright WebKit 查核表單、主題、月份及盤格。可用 `URL_TO_TEST` 指定部署站，`CHAIN_LOG` 指定比對目錄。WebKit 需預先安裝到 Playwright 瀏覽器目錄。

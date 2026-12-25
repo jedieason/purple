@@ -15,7 +15,7 @@ export const doubleRules = [
   ['23', 3, '科忌加重', '容易反覆琢磨同一件事，自化忌又加深牽掛，細節可能愈想愈多。', 'D139'],
 ]
 const related = [0, 5, 4, 5, 3, 6, 0, 5, 2, 5, 6, 1]
-export function compound(c, add) {
+export function compound(c, add, nodes) {
   const { b, decade: d, year: y } = c,
     n = b.natal,
     s = b.stars
@@ -79,6 +79,8 @@ export function compound(c, add) {
           explain,
           'D136',
           { r: 6, star: n.fly[3].star },
+          'match',
+          '書例對照',
         )
     }
     for (const [layer, scope] of [
@@ -90,7 +92,10 @@ export function compound(c, add) {
       if (co.length < 2) continue
       for (const [pair, k, left, text, ref] of doubleRules) {
         if (![...pair].every((m) => co.some((e) => e.k === +m)) || !local.some((e) => e.k === k)) continue
-        const name = marks[pair[0]] + marks[pair[1]]
+        const key = scope + '.' + pair + k
+        const state = nodes?.['balance.' + key]
+        if (nodes && (!state?.ok || state.value.pos !== i)) continue
+        const follow = nodes?.['balanceCause.' + key]?.value
         const topics = new Set([0, related[p.role]])
         if (pair.includes('2')) topics.add(1)
         if (pair.includes('0')) topics.add(3)
@@ -107,7 +112,10 @@ export function compound(c, add) {
           p.fly[k].star +
           '自化' +
           marks[k]
-        const extra = k === 3 ? '。接著找同一宮飛出的祿，落在' + place(p.fly[0].pos) : ''
+        const extra =
+          k === 3 && (!nodes || follow)
+            ? '。接著找同一宮飛出的祿，落在' + place(follow?.pos ?? p.fly[0].pos)
+            : ''
         const kind = left.length === 1 ? '留下的重點是' + left : left
         add(
           'double.' + pair + k,
@@ -115,10 +123,24 @@ export function compound(c, add) {
           [...topics],
           domains[p.role] + ' · ' + kind,
           text +
-            (k === 3 ? '再看看' + domains[b.palaces[p.fly[0].pos].role] + '這一面可以得到什麼支持。' : ''),
+            (k === 3 && (!nodes || follow)
+              ? '再看看' +
+                (follow?.focus ?? domains[b.palaces[p.fly[0].pos].role]) +
+                '這一面可以得到什麼支持。'
+              : ''),
           proof + extra,
           ref,
-          { i, k, pair, left, scope },
+          {
+            i,
+            k,
+            pair,
+            left,
+            scope,
+            node: state?.id,
+            stage: state?.value.stage,
+            retained: state?.value.retained,
+            follow,
+          },
         )
       }
     }

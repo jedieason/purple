@@ -1,5 +1,6 @@
 import { at, roleOf, marks, full, domains, mod, branches, transform } from './chart.js'
 import {
+  activation,
   emitFour,
   emission,
   layerOrder,
@@ -20,16 +21,8 @@ const same = (g, pos, r) => at(g, r) === pos
 // 連結與重疊可並存，體的依據不是另一顆忌，也不把飛到對面算成實入。
 export function workPartnership(c) {
   const { b, decade: d } = c
-  const rays = d && emitFour(b, d, 0)
-  if (!rays) return null
-  const ji = rays[3]
-  if (ji.natal !== 3 && ji.dst !== 3) return null
-  const links = rays.slice(0, 3).filter((e) => e.natal === 8 || e.dst === 8)
-  const overlap = []
-  if (b.palaces[d.pos].role === 8) overlap.push('大限命宮疊本命官祿')
-  if (same(b.natal, at(d, 3), 8)) overlap.push('大限子女疊本命官祿')
-  if (!overlap.length && !links.length) return null
-  return { ji, links, overlap }
+  const a = activation(b, d, b.natal, 0, 3, 8)
+  return a?.ok ? { ji: a.e, links: a.links, overlap: a.overlap } : null
 }
 // B169 印335。第三大限的六八重疊，同類指化別相同，未要求同一顆星。
 export function weakened(c) {

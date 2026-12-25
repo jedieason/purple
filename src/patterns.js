@@ -1,3 +1,5 @@
+import { follow } from './changes.js'
+import { jumps } from './jumps.js'
 import { emitFour } from './turns.js'
 import { infer } from './inference.js'
 import { relations } from './relations.js'
@@ -42,11 +44,8 @@ const hidden = new Set([
 ])
 // 額外隨化只用於有依據的章節，不覆蓋十干四化表。
 export function extended(b, edges) {
-  const e = edges[3],
-    other = { 文曲: '破軍', 文昌: '七殺' }[e.star]
-  if (!other || b.stars[other] === undefined) return edges
-  const pos = b.stars[other]
-  return [...edges, { k: 3, mark: '忌', star: other, via: e.star, pos, opp: opposite(pos) }]
+  const { edge } = follow(b, edges[3])
+  return edge ? [...edges, edge] : edges
 }
 export function activity(b, { includeOutgoingLu = false } = {}) {
   return b.palaces
@@ -110,27 +109,13 @@ export function reservoirs(b) {
 }
 // 同干隔兩宮連結到自化，按原行進方向再跳兩宮。逐段列出，避免重複繞行。
 export function horsePaths(b) {
-  const paths = []
-  for (const p of b.palaces)
-    for (const e of p.fly) {
-      const delta = mod(e.pos - p.pos)
-      if (![2, 10].includes(delta) || b.palaces[e.pos].stem !== p.stem) continue
-      const step = delta === 2 ? 2 : -2
-      const path = [p.pos, e.pos]
-      while (self(b, path.at(-1)).some((x) => x.k === e.k)) {
-        const n = mod(path.at(-1) + step)
-        if (path.includes(n)) break
-        path.push(n)
-      }
-      if (path.length > 2) paths.push({ path, step, k: e.k })
-    }
-  return paths
+  return jumps(b).map(({ path, step, k }) => ({ path, step, k }))
 }
 export const overActivityThreshold = (rows) => new Set(rows.map((row) => row.pos)).size > 6
-export function patterns(c, reasoning = infer(c)) {
+export function patterns(c, reasoning = infer(c, false)) {
   const { b, year: y, decade: d } = c
   const result = []
-  function add(id, scope, topics, head, text, proof, ref, facts = {}, state = 'match') {
+  function add(id, scope, topics, head, text, proof, ref, facts = {}, state = 'match', readingKind) {
     result.push({
       id,
       scope,
@@ -141,22 +126,24 @@ export function patterns(c, reasoning = infer(c)) {
       ref,
       facts,
       state,
-      kind: state === 'exclude' ? '排除條件' : state === 'conditional' ? '附帶條件' : '書義整理',
+      kind:
+        readingKind ?? (state === 'exclude' ? '排除條件' : state === 'conditional' ? '附帶條件' : '書義整理'),
       researchOnly: hidden.has(id),
     })
   }
   if (b.partial) {
     // 圖上沒有歲段、時辰或完整雜曜。僅在整組宮干和生年四化可證時啟用舊模組。
     if (!b.sparse && emitFour(b, b.natal, 0, true) && b.palaces.every((p) => emitFour(b, b.natal, p.role))) {
-      ordered({ b }, add)
-      relations(c, add)
-      if (['火星', '鈴星', '擎羊', '陀羅'].every((s) => Number.isInteger(b.stars[s]))) conditions(c, add)
+      ordered({ b }, add, reasoning.nodes)
+      relations(c, add, reasoning.nodes)
+      if (['火星', '鈴星', '擎羊', '陀羅'].every((s) => Number.isInteger(b.stars[s])))
+        conditions(c, add, reasoning.nodes)
       if (
         ['七殺', '天魁', '天鉞', '地空', '地劫', '火星', '鈴星', '擎羊', '陀羅'].every((s) =>
           Number.isInteger(b.stars[s]),
         )
       )
-        compound(c, add)
+        compound(c, add, reasoning.nodes)
     }
     return result.concat(reasoning.rows)
   }
@@ -879,13 +866,13 @@ export function patterns(c, reasoning = infer(c)) {
       e,
     )
   }
-  compound(c, add)
+  compound(c, add, reasoning.nodes)
   support(c, add)
   letters(c, add)
   outward(c, add)
-  conditions(c, add)
-  ordered(c, add)
-  relations(c, add)
+  conditions(c, add, reasoning.nodes)
+  ordered(c, add, reasoning.nodes)
+  relations(c, add, reasoning.nodes)
   if (d) withPeriods(c, result, add)
   return result.concat(reasoning.rows)
 }
@@ -1034,6 +1021,8 @@ function withPeriods(c, result, add) {
       [route(0, d.fly[0]), route(4, ds(4).fly[2]), route(4, jp(4)), route(8, jp(8))].join('。'),
       'E151',
       { employment: true, volatile: true, self: d.fly[3].pos === d.pos },
+      'match',
+      '書例對照',
     )
 
   for (const r of core) {

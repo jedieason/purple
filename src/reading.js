@@ -1,3 +1,4 @@
+import { resolve, byTopic } from './resolve.js'
 import { natalTurns, pivotReading } from './turn-readings.js'
 import { periodTurns, studyTurns } from './turn-periods.js'
 import { patterns } from './patterns.js'
@@ -28,48 +29,49 @@ function flyRead(b, layer, r) {
 export function reading(c) {
   const { b } = c,
     reasoning = infer(c),
-    all = patterns(c, reasoning)
+    all = resolve(patterns(c, reasoning), reasoning, b)
   const scope = (g) => (g === b.natal ? 'natal' : g === c.decade ? 'decade' : g === c.year ? 'year' : 'month')
   function select(t, layer) {
-    const candidates = all.filter((v) => !v.researchOnly && v.scope === scope(layer) && v.topics.includes(t))
-    // 舊規則已在同一主題交代夾忌時，保留較完整的來源與分支。盤格仍可讀到節點。
-    const hits = candidates.filter((v) => {
-      if (v.id === 'infer.reserve.bracket') return !candidates.some((w) => w.id === 'sandwich')
-      if (v.id.startsWith('infer.reserve.pressure.'))
-        return !candidates.some((w) => w.id === 'flank.' + v.scope && w.facts.i === b.stars.祿存)
-      return true
+    return byTopic(all, scope(layer), t)
+  }
+  function periodLines(lines, layer) {
+    const key =
+      layer === c.year
+        ? 'year'
+        : 'month.' + [b.natal, c.decade, c.year, ...(c.timeline || [])].filter(Boolean).indexOf(layer)
+    const repeated = reasoning.nodes['repeated.' + key]
+    return lines.flatMap((row) => {
+      if (row.id !== 'concerns.three') return [row]
+      return repeated?.ok
+        ? [{ ...row, facts: { ...row.facts, node: repeated.id, parents: repeated.parents } }]
+        : []
     })
-    const priority = (v) => {
-      if (v.id.startsWith('infer.')) return v.facts.parents.length ? -5 : -1
-      if (
-        [
-          'salary.case',
-          'study.link',
-          'study.far',
-          'seven.team',
-          'seven.both',
-          'trio.interrupted',
-          'lu.harm',
-          'lu.break',
-          'vault.repeat',
-          'bow.year',
-          'pair.voice',
-        ].includes(v.id)
-      )
-        return -3
-      if (v.id === 'reverse.block' || v.id.startsWith('double.') || v.id === 'bow' || v.id === 'vault.open')
-        return -2
-      return v.state === 'exclude' ? -1 : v.id.startsWith('horse.') ? 3 : v.state === 'conditional' ? 2 : 0
-    }
-    hits.sort((a, b) => priority(a) - priority(b))
-
-    return hits
   }
   function turns(t, layer, role = topics[t][2], chartMode = false) {
     const baseline = layer === b.natal
     const extra = chartMode
       ? reasoning.rows.filter((x) => x.scope === scope(layer) && x.roles.includes(role))
       : []
+    if (chartMode) {
+      for (const x of Object.values(reasoning.nodes)) {
+        if (x.reading?.scope === scope(layer) && x.reading.roles.includes(role))
+          extra.push({
+            ...x.reading,
+            id: 'chain.' + x.id,
+            kind: '條件合讀',
+            ref: x.ref,
+            proof: x.proof,
+            facts: { node: x.id },
+          })
+      }
+      if (role === 5 && [c.year, ...(c.timeline || [])].includes(layer))
+        extra.push(
+          ...periodLines(
+            periodReadings(c, 6, layer).filter((x) => x.id === 'concerns.three'),
+            layer,
+          ),
+        )
+    }
     if (chartMode && scope(layer) === 'month' && role === 5)
       extra.push(...periodReadings(c, 6, layer).filter((x) => x.id === 'axis.month'))
     if (b.partial && b.sparse) return extra
@@ -92,7 +94,7 @@ export function reading(c) {
   }
   function section(t, layer) {
     const hits = select(t, layer)
-    if (b.partial) return { hits, lines: periodReadings(c, t, layer), limited: true }
+    if (b.partial) return { hits, lines: periodLines(periodReadings(c, t, layer), layer), limited: true }
     if (layer === b.natal) {
       const r = topics[t][2],
         p = b.palaces[at(b.natal, r)]
@@ -151,7 +153,7 @@ export function reading(c) {
       )
     } else if (!t) lines.push(linked(b, layer))
 
-    return { tr, l, lines, hits }
+    return { tr, l, lines: periodLines(lines, layer), hits }
   }
   return { reasoning, all, section, turns }
 }

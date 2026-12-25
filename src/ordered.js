@@ -2,7 +2,7 @@ import { at, full } from './chart.js'
 import { dimSunIncome } from './interactions.js'
 
 // 《四化泄天機》生年四化和自化的附加條件。只看本命實坐，運限另查發射宮。
-export function ordered({ b, decade }, add) {
+export function ordered({ b, decade }, add, nodes) {
   const n = b.natal
   const house = (r) => b.palaces[at(n, r)]
   const money = house(4),
@@ -12,7 +12,7 @@ export function ordered({ b, decade }, add) {
   const [lu, power, , ji] = n.fly
   const local = (p, k) => p.fly[k].pos === p.pos
   const proof = (p, e) => e.star + '生年' + e.mark + '在' + full(p.role) + '（' + p.label + '）'
-  if (dimSunIncome(b, money)) {
+  if (nodes ? nodes['income.dim']?.ok : dimSunIncome(b, money)) {
     const also = local(money, 0)
     add(
       'income.sun',

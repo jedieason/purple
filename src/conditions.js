@@ -1,5 +1,5 @@
 import { at, mod, branches, full } from './chart.js'
-export function conditions({ b, decade: d }, add) {
+export function conditions({ b, decade: d }, add, nodes) {
   const n = b.natal,
     j = n.fly[3],
     p = b.palaces[j.pos],
@@ -79,7 +79,12 @@ export function conditions({ b, decade: d }, add) {
     const career = b.palaces[at(g, 8)],
       spouse = b.palaces[at(g, 2)]
     const power = b.palaces[g.pos].fly[1]
-    if (power.pos !== career.pos || career.main.length !== 2 || spouse.main.length !== 0) continue
+    if (
+      nodes
+        ? !nodes['share.' + scope]?.ok
+        : power.pos !== career.pos || career.main.length !== 2 || spouse.main.length !== 0
+    )
+      continue
     const exact = power.star === '貪狼' && career.main.includes('武曲') && career.main.includes('貪狼')
     add(
       'work.share.' + scope,

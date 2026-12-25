@@ -161,7 +161,7 @@ export function lens(c, t, layer, tr = trend(c, t, layer), conclusions = []) {
       : '延伸｜' + heading
     practice = '生活應用｜' + practice
   }
-  const focus = conclusions.find((v) => v.id.startsWith('infer.') && v.facts.parents.length)
+  const focus = conclusions.find((v) => v.kind === '條件合讀')
   if (focus && !isMonth) context = focus.head + '。' + context
   return { heading, proof, practice, context, links, hit, aid, topicRole, role }
 }

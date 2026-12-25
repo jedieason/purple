@@ -1,3 +1,4 @@
+import { compose } from './chains.js'
 import { full, marks, mod } from './chart.js'
 import { combinations } from './interactions.js'
 import { localMarks, owned } from './turns.js'
@@ -1003,6 +1004,7 @@ function pairs(o, rule) {
 function natalBurden(o, rule) {
   const { n, edge, seat } = o
   for (const [r, star, ref, head, text] of [
+    [10, '文昌', 'A48–49', '心緒與閱讀興趣', '原本對文字、文史有興趣，心情不暢時，閱讀的興致也容易起伏。'],
     [10, '巨門', 'A34', '思緒繞著一點打轉', '對話結束後，仍容易追究字句裡的意思，愈想愈難放下。'],
     [11, '巨門', 'A34', '和長輩說話時的代溝', '同一句話，兩代人的理解不同，愈急著分辯，愈容易引起爭執。'],
     [10, '太陰', 'A27', '有些心事不容易開口', '在意的事容易留在心裡，想找人談，又怕說出口。'],
@@ -1059,10 +1061,10 @@ function natalBurden(o, rule) {
   })
 }
 
-export function infer(c) {
+export function infer(c, calendar = true) {
   const flow = deductions(),
     o = observations(c)
   for (const fn of [reserve, livelihood, partnership, expression, exchange, pairs, natalBurden])
     fn(o, flow.derive)
-  return flow.result()
+  return compose(c, flow.result(), calendar)
 }
