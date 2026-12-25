@@ -368,6 +368,58 @@ dialog {
     0 20px 64px #4b367810,
     0 3px 10px #4b367806;
 }
+.birthEntry {
+  width: 100%;
+  min-width: 0;
+}
+.formtop {
+  flex-wrap: wrap;
+  gap: 4px 10px;
+}
+.sheet .saveBirth {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin-inline-start: auto;
+  min-height: 44px;
+  font-size: var(--meta);
+  color: var(--body);
+  font-weight: 500;
+  cursor: pointer;
+}
+.saveBirth input {
+  margin: 0;
+  width: 18px;
+  height: 18px;
+  accent-color: var(--violet);
+}
+.savedBirths {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.savedBirths:not(:empty) {
+  margin-top: 16px;
+}
+.savedBirths > div {
+  width: max-content;
+  display: flex;
+  max-width: 100%;
+  border-radius: 12px;
+  background: white;
+  border: 1px solid var(--edge);
+}
+.savedBirths button:first-child {
+  padding: 8px 14px;
+  color: var(--violet);
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.savedBirths button:last-child {
+  width: 44px;
+  flex: 0 0 44px;
+  color: var(--muted);
+}
 .formtop {
   margin-bottom: 24px;
 }
@@ -1707,6 +1759,11 @@ summary:active {
   }
 }
 @media (max-width: 374px) {
+  .formtop:has(button) .saveBirth {
+    order: 1;
+    margin-inline-start: 0;
+    flex-basis: 100%;
+  }
   .bar,
   .workspace,
   .welcome,
@@ -1934,6 +1991,19 @@ summary:active {
   font-size: 16px;
   min-height: 44px;
   appearance: auto;
+}
+.inspector :is(input, select, form > button) {
+  height: 46px;
+  line-height: 1.4;
+}
+.inspector :is(input, select) {
+  margin-top: 5px;
+}
+.inspector select {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-right: 34px;
+  background: white url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24'%3E%3Cpath d='m6 9 6 6 6-6' fill='none' stroke='%23686277' stroke-width='1.7' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat right 10px center;
 }
 .inspector .result:not(:empty) {
   border-top: 1px solid var(--line);
@@ -2213,8 +2283,11 @@ summary:active {
   .perspective {
     --inset: 11px;
   }
+  .inspector form > button {
+    width: 100%;
+  }
   .inspector label {
-    flex-basis: 118px;
+    flex-basis: 108px;
   }
   .inspector :is([data-tool='time'], [data-tool='both']) label {
     flex-basis: 100%;
