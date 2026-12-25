@@ -4,6 +4,10 @@ import { branches, stems, mod } from './cycle.js'
 const ziOrder = '子丑寅卯辰巳午未申酉戌亥'
 const pos = (branch) => branches.indexOf(branch)
 const stemTable = (stem, table) => pos(table[stems.indexOf(stem)])
+export const nobles = (stem) => ({
+  天魁: stemTable(stem, '未申酉亥丑子丑寅卯巳'),
+  天鉞: stemTable(stem, '丑子亥酉未申未午巳卯'),
+})
 export const luAt = (stem) => stemTable(stem, '寅卯巳午巳午申酉亥子')
 export const horseAt = (branch) => pos('寅亥申巳'[ziOrder.indexOf(branch) % 4])
 // B42–46。以補數的奇偶決定商數前後的方向。
@@ -86,8 +90,7 @@ export function bookPositions(gz, month, day, slot, gender) {
     祿存: lu,
     擎羊: mod(lu + 1),
     陀羅: mod(lu - 1),
-    天魁: stemTable(stem, '未申酉亥丑子丑寅卯巳'),
-    天鉞: stemTable(stem, '丑子亥酉未申未午巳卯'),
+    ...nobles(stem),
     截路: cut,
     空亡: mod(cut + 1),
     // B63–68 年支。白虎為年支起星，與其他神煞表分列。

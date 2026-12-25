@@ -230,5 +230,18 @@ export function interactionText(b, p, natal, self, pair) {
       p.branch +
       '宮失輝，成果較容易體現在替別人拓展收入，自己未必同樣受益。'
     )
+  if (p.role === 6 && [0, 3].includes(natal.k) && [0, 3].every((k) => p.fly[k].pos === p.pos))
+    return '遷移宮同時自化祿和忌，書中把這一種另列，開朗和低落兩面都容易被看見。'
   return pair.text
+}
+
+// D124、D130 列出命宮與遷移宮共用的四個有序對。其餘空格不外推。
+for (const role of [0, 6]) {
+  for (const [a, z, ref, text] of [
+    [0, 3, 'D130', '心境會有起伏，旁人通常先察覺你不開朗的一面。'],
+    [3, 0, 'D130', '即使有心事，身邊的人比較容易看到你開朗的一面。'],
+    [2, 3, 'D124', '反覆說明時，聽的人可能覺得不太舒服。'],
+    [3, 2, 'D124', '同樣的事會反覆說起來，表達方式卻比較容易讓人接受。'],
+  ])
+    rules[[role, a, z].join('-')] = { ref, text }
 }

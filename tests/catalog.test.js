@@ -44,7 +44,14 @@ test('十二宮各四化，逐格核對起訖宮，跨層重新定位，空白�
 })
 test('生年、自化及忌星用實坐宮，移到對宮後不可保留舊判詞', () => {
   const b = chart()
-  const skip = { 3: [0, 1, 8], 5: [1, 2], 6: [4], 9: [5, 6, 7, 8, 9] }
+  const skip = {
+    3: [0, 1, 8],
+    5: [1, 2],
+    6: [4],
+    9: [5, 6, 7, 9],
+    10: [0, 1, 3, 5, 6, 7, 8, 9],
+    11: [0, 1, 2, 3, 5, 6, 7, 8, 9],
+  }
   const seen = new Set()
   const to = (edges, p, k) => edges.map((e, i) => move(e, mod(p.pos + (i === k ? 0 : 6))))
   for (const p of b.palaces) {
@@ -53,7 +60,7 @@ test('生年、自化及忌星用實坐宮，移到對宮後不可保留舊判�
       b.natal.fly = to(b.fly(stems[k]), p, 3)
       assert.equal(b.natal.fly[3].star, star)
       const lines = () => palaceRead(b, p.pos).filter((e) => e.id.startsWith('ji-'))
-      if (r >= 10 || skip[r]?.includes(k)) assert.deepEqual(lines(), [])
+      if (skip[r]?.includes(k)) assert.deepEqual(lines(), [])
       else {
         const expected = natalJi[r + '-' + star],
           [line] = lines()
@@ -87,7 +94,7 @@ test('生年、自化及忌星用實坐宮，移到對宮後不可保留舊判�
       }
     }
   }
-  assert.equal(seen.size, 89 + 48 + 12)
+  assert.equal(seen.size, 93 + 48 + 12)
 })
 test('十四主星在命官財夫四欄，對宮借星不得讀成實坐；十干各取本層祿忌', () => {
   const b = chart()

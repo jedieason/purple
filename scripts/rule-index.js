@@ -4,6 +4,8 @@ import { full, marks, stems } from '../src/chart.js'
 import { flightDB, base, bookSelf, paired } from '../src/library.js'
 import { combinations } from '../src/interactions.js'
 import { profiles } from '../src/stars.js'
+import { fields } from '../src/star-fields.js'
+import { natalJi } from '../src/natal-ji.js'
 const rows = []
 function add(id, category, condition, summary, ref) {
   rows.push({ id, category, condition, summary, ref })
@@ -40,4 +42,11 @@ for (const [star, [page, tag, ...entries]] of Object.entries(profiles)) {
     ),
   )
 }
+for (const [key, { read, ref }] of Object.entries(fields)) {
+  const [star, r] = key.split('-')
+  const title = star + '實坐' + full(+r)
+  add('field-' + key, '主星分宮', title, typeof read === 'string' ? read : title + '，分支見 src/star-fields.js', ref)
+}
+for (const { id, star, r, ref, text } of Object.values(natalJi))
+  add(id, '生年忌星', star + '生年忌坐' + full(r), text, ref)
 console.log(JSON.stringify(rows))

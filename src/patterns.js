@@ -1,3 +1,4 @@
+import { relations } from './relations.js'
 import { ordered } from './ordered.js'
 import { conditions } from './conditions.js'
 import { alternative, reverseDetail, outward } from './variants.js'
@@ -25,6 +26,7 @@ const travel = (b, p, e) => palace(b, p) + '飛' + note(b, e)
 const self = (b, i) => b.palaces[i].fly.filter((e) => e.pos === i)
 const effects = (b, i) => b.natal.fly.filter((e) => e.pos === i)
 const hidden = new Set([
+  'peers.unresolved',
   'severe.follow',
   'severe.recheck',
   'severe.five',
@@ -864,6 +866,7 @@ export function patterns(c) {
   outward(c, add)
   conditions(c, add)
   ordered(c, add)
+  relations(c, add)
   return d ? withPeriods(c, result, add) : result
 }
 function withPeriods(c, result, add) {

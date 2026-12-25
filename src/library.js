@@ -8,6 +8,7 @@ export const books = {
   E: '四化泄天機（單頁版）',
 }
 export function citation(key) {
+  if (/、[ABCDE]/.test(key)) return key.split(/、(?=[ABCDE])/).map(citation).join('、')
   return '《' + books[key[0]] + '》PDF ' + key.slice(1) + ' 頁'
 }
 export const flightDB = {}

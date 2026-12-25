@@ -1,3 +1,5 @@
+import { fieldReading } from './star-fields.js'
+import { periodReadings } from './period-readings.js'
 import { jiAt } from './natal-ji.js'
 import { marks, stems, mod, domains, full, at, roleOf, branches } from './chart.js'
 import { flightDB, base, bookSelf, paired } from './library.js'
@@ -47,6 +49,19 @@ export function palaceRead(b, i) {
   const col = { 0: 2, 8: 3, 4: 4, 2: 5 }[r]
   for (const star of main) {
     const [pages, tag] = profiles[star]
+    const field = !borrow && fieldReading(b, p, star)
+    if (field) {
+      lines.push(
+        row(
+          field.id,
+          star + ' · ' + tag,
+          field.text,
+          [full(r) + '坐' + star, ...field.proof].join('，'),
+          field.ref,
+        ),
+      )
+      continue
+    }
     const body = borrow
       ? '本宮沒有主星。對宮的' +
         star +
@@ -681,10 +696,14 @@ export function trend(c, t, layer) {
       opp = roleOf(layer, edge.opp)
     return { g, dest, opp, edge }
   })
+  const monthly = Number.isInteger(layer.n) ? periodReadings(c, t, layer) : []
   return {
     head,
     tip,
-    line: line + repetition,
+    monthly,
+    line: monthly.length
+      ? monthly.map((v) => v.proof).join(' ')
+      : (Number.isInteger(layer.n) ? '延伸解讀｜' : '') + line + repetition,
     detail,
     route,
     path,
@@ -697,7 +716,7 @@ export function trend(c, t, layer) {
 }
 export function timing(c, t, layer) {
   const { decade: d, b, year: y } = c
-  const out = []
+  const out = periodReadings(c, t, layer)
   const add = (...x) => out.push(row(...x))
   if (t === 3 && Number.isInteger(layer.horse) && layer.horse === b.stars.祿存)
     add(
@@ -788,16 +807,6 @@ export function timing(c, t, layer) {
         '自己花用時留心預算，遇到招待客人卻願意把錢花在場面上。',
         '財帛化忌入命、化祿入父母',
         'D207',
-      )
-  }
-  if (t === 0) {
-    if (y.fly[3].pos === y.dou && layer === y)
-      add(
-        'dou-ji',
-        '斗君與年忌同宮',
-        '依書中的流月判法，這一年的月份安排要多留調整空間。這條判斷適用整年，不能拿來單獨區分哪一個月。',
-        '流年化忌入斗君宮',
-        'B148',
       )
   }
   if (t === 0 && layer === d) {

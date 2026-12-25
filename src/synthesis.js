@@ -154,6 +154,13 @@ export function lens(c, t, layer, tr = trend(c, t, layer)) {
         ? '把「' + why + '」和「' + interest + '」放在一起看。'
         : '這段時間，' + interest + '值得多花一點心思。'
   }
+  if (isMonth) {
+    const readings = tr.monthly || []
+    heading = readings.length
+      ? readings[0].head + ' · ' + full(roleOf(c.b.natal, layer.pos))
+      : '延伸｜' + heading
+    practice = '生活應用｜' + practice
+  }
   return { heading, proof, practice, context, links, hit, aid, topicRole, role }
 }
 export function moreRules(c, t, layer, tr) {
@@ -211,14 +218,6 @@ export function moreRules(c, t, layer, tr) {
         '規則延伸',
       )
     }
-    if (isY && year.fly[3].pos === year.dou)
-      push(
-        'dou-annual',
-        '年度安排保留彈性',
-        '年度的牽掛落在起算正月的位置。這項訊號適用全年，不能用它單獨挑出某個月。',
-        '流年化忌入斗君宮',
-        'B148',
-      )
   } else {
     for (const f of [support, drag]) {
       if (!f.meta) continue
