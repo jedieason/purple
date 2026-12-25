@@ -1,3 +1,4 @@
+import { clockEvidence, dayTurns } from './inference-core.js'
 import { Solar } from 'lunar-typescript'
 import { stems, branches, marks, mod, transform, roleOf, period } from './chart.js'
 const pad = (n) => String(n).padStart(2, '0')
@@ -74,30 +75,46 @@ export function fineTime(b, date, time) {
   if (!m) return null
   const upper = [b.natal, ctx.decade, ctx.year, m].filter(Boolean)
   const layers = [fields.day, fields.hour].map((gz, i) => {
-    const fly = b
-      .fly(gz[0])
-      .map((e) => ({
-        ...e,
-        roles: upper.map((g) => roleOf(g, e.pos)),
-        matches: upper.flatMap((g) =>
-          g.fly.filter((f) => f.pos === e.pos).map((f) => g.name + f.star + f.mark),
-        ),
-      }))
+    const fly = b.fly(gz[0]).map((e) => ({
+      ...e,
+      roles: upper.map((g) => roleOf(g, e.pos)),
+      matches: upper.flatMap((g) =>
+        g.fly.filter((f) => f.pos === e.pos).map((f) => g.name + f.star + f.mark),
+      ),
+    }))
     return { name: i ? '流時' : '流日', gz, fly }
   })
-  const hit = layers[0].fly[3].opp === ctx.year.dou
+  const evidence = clockEvidence(b, layers, ctx.year.dou)
+  const hit = evidence[0].ok
+  const relay = dayTurns(ctx, m, evidence[0])
   return {
     ...fields,
     upper,
+    evidence,
+    relay,
     layers,
     dou: branches[ctx.year.dou],
     month: m.name,
     hit,
-    note: hit
-      ? '日干的' +
-        layers[0].fly[3].star +
-        '化忌正沖斗君。書中把這一天列作行事較費力的情況，沒有把同一條判法推到時辰。'
-      : '日忌沒有正沖斗君。單看這一條，不能判定當天順逆。',
+    note:
+      (hit == null
+        ? '日忌或斗君位置未能核定。'
+        : hit
+          ? '日干的' +
+            layers[0].fly[3].star +
+            '化忌正沖斗君。書中把這一天列作行事較費力的情況，沒有把同一條判法推到時辰。'
+          : '日忌沒有正沖斗君。單看這一條，不能判定當天順逆。') +
+      (relay.matches.length
+        ? '日忌落在' +
+          branches[relay.steps[0].pos] +
+          '，由此轉' +
+          relay.steps[1].star +
+          '祿，再由祿的落宮轉' +
+          relay.steps[2].star +
+          '忌。兩端正好分在' +
+          relay.matches.join('和') +
+          '的兄友線，和他人的往來既有助力，也有牽制。'
+        : ''),
   }
 }
 // B165、E101、D198 五虎遁由寅順數回當年支。兩筆經濟說明只屬原例。

@@ -1,3 +1,4 @@
+import { axisReading, repeatedConcerns } from './axis-count.js'
 // 斗君、流月命宮、月干和流月遷移的宮干分開取用。月盤的三個比較層不含本命。
 import { at, branches, full, roleOf, mod } from './chart.js'
 import { nobles } from './placements.js'
@@ -48,6 +49,9 @@ export function periodReadings(c, t, layer) {
   const add = (id, head, text, proof, ref, facts = {}) =>
     out.push({ id, head, text, proof, ref, facts, kind: '書義整理' })
   const isMonth = layer !== d && layer !== y && Number.isInteger(layer.n)
+  const repeated = repeatedConcerns(c, t, layer)
+  if (repeated) out.push(repeated)
+  if (b.partial) return [...out, axisReading(c, t, layer)].filter(Boolean)
   if (t === 3 && d) {
     const chain = moneySequence(c, isMonth ? layer : null)
     const depth = isMonth ? 3 : layer === y ? 2 : 1
@@ -216,10 +220,20 @@ export function periodReadings(c, t, layer) {
         star === '天魁'
           ? '流月命宮走到流年天魁。原書認為這個月較容易遇到答應幫忙、也能付諸行動的人。'
           : '流月命宮走到流年天鉞。書中提醒口頭答應的事未必落實，另列女性協助者較能兌現的例外。盤面無法確認實際來幫忙的是誰。',
-        '流年魁鉞依書表，按流年' + y.stem + '干安' + star + '在' + branches[m.pos] + '，與' + m.name + '命宮重合。',
+        '流年魁鉞依書表，按流年' +
+          y.stem +
+          '干安' +
+          star +
+          '在' +
+          branches[m.pos] +
+          '，與' +
+          m.name +
+          '命宮重合。',
         'B122',
         { star },
       )
   }
+  const focus = axisReading(c, t, layer)
+  if (focus) out.push(focus)
   return out
 }

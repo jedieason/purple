@@ -105,7 +105,7 @@ const crossTopics = [
     '面對期待的壓力',
   ],
 ]
-export function lens(c, t, layer, tr = trend(c, t, layer)) {
+export function lens(c, t, layer, tr = trend(c, t, layer), conclusions = []) {
   const { b, year, decade } = c
   const outer = layer === decade ? b.natal : layer === year ? decade || b.natal : year
   const role = roleOf(outer, layer.pos)
@@ -161,6 +161,8 @@ export function lens(c, t, layer, tr = trend(c, t, layer)) {
       : '延伸｜' + heading
     practice = '生活應用｜' + practice
   }
+  const focus = conclusions.find((v) => v.id.startsWith('infer.') && v.facts.parents.length)
+  if (focus && !isMonth) context = focus.head + '。' + context
   return { heading, proof, practice, context, links, hit, aid, topicRole, role }
 }
 export function moreRules(c, t, layer, tr) {

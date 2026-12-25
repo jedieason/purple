@@ -1,29 +1,14 @@
 import { board, starReading, peersPanel } from './board.js'
 import { structureSummary } from './star-frame.js'
 import { partnerPanel, timePanel, timeResult, solarPanel, referencePanel, inspect } from './inspection.js'
-import { natalTurns, pivotReading } from './turn-readings.js'
-import { periodTurns, studyTurns } from './turn-periods.js'
+import { reading } from './reading.js'
 import { borrowing, borrowLayer, borrowDecade, satellites } from './borrow.js'
 import { natalJi } from './natal-ji.js'
-import { patterns } from './patterns.js'
-import { lens, moreRules, highlights } from './synthesis.js'
+import { lens, highlights } from './synthesis.js'
 import { combinations } from './interactions.js'
-import {
-  birth,
-  period,
-  yearOf,
-  months,
-  full,
-  at,
-  mod,
-  roleOf,
-  roles,
-  branches,
-  marks,
-  domains,
-} from './chart.js'
-import { topics, trend, linked, exam, flights, palaceRead, timing, origin, row } from './rules.js'
-import { focusText, keywords, profiles } from './stars.js'
+import { birth, period, yearOf, months, full, at, mod, roleOf, roles, branches, marks } from './chart.js'
+import { topics, trend, flights, palaceRead } from './rules.js'
+import { focusText, profiles } from './stars.js'
 import { books, citation, flightDB } from './library.js'
 import { icon, sky } from './visual.js'
 import { scrollToSection, setTabStops, updateShortcut } from './navigation.js'
@@ -47,7 +32,8 @@ const chosen = (a, b) => (a === b ? ' selected' : '')
 const pill = (text, a, c = '') => `<button type="button" class="${c}" data-do="${a}">${text}</button>`
 const small = (i, a, label) =>
   `<button type="button" class="small" aria-label="${label}" title="${label}" data-do="${a}">${icon(i)}</button>`
-let dense = false, moment = null
+let dense = false,
+  moment = null
 let beforeEdit = 0,
   b,
   c,
@@ -201,7 +187,8 @@ function setupInspectors() {
   const m = current()
   inspect(app, c, m, (x) => {
     moment = x && x.year === c.y && x.month === m.name ? x : null
-    if (x && !moment) $('#fine .result').insertAdjacentHTML('afterbegin', '<p>已跨月，以下依新月份計算，不疊入目前盤格。</p>')
+    if (x && !moment)
+      $('#fine .result').insertAdjacentHTML('afterbegin', '<p>已跨月，以下依新月份計算，不疊入目前盤格。</p>')
     if (view === 'chart' && dense) {
       const source = chart()
       const template = document.createElement('template')
@@ -234,33 +221,13 @@ function evidence(lines) {
     )
     .join('')
 }
-const patternCache = new WeakMap()
-function matched(scope) {
-  if (!patternCache.has(c)) patternCache.set(c, patterns(c))
-  const hits = patternCache.get(c).filter((v) => !v.researchOnly && v.scope === scope && v.topics.includes(t))
+const modelCache = new WeakMap()
+function modelForChart() {
+  if (!modelCache.has(c)) modelCache.set(c, reading(c))
+  return modelCache.get(c)
+}
+function matched(hits) {
   if (!hits.length) return ''
-  const priority = (v) => {
-    if (
-      [
-        'salary.case',
-        'study.link',
-        'study.far',
-        'seven.team',
-        'seven.both',
-        'trio.interrupted',
-        'lu.harm',
-        'lu.break',
-        'vault.repeat',
-        'bow.year',
-        'pair.voice',
-      ].includes(v.id)
-    )
-      return -3
-    if (v.id === 'reverse.block' || v.id.startsWith('double.') || v.id === 'bow' || v.id === 'vault.open')
-      return -2
-    return v.state === 'exclude' ? -1 : v.id.startsWith('horse.') ? 3 : v.state === 'conditional' ? 2 : 0
-  }
-  hits.sort((a, b) => priority(a) - priority(b))
   const rest = hits.slice(2)
   return (
     '<div class="pattern-list"><h4>格局與例外</h4>' +
@@ -280,36 +247,10 @@ function matched(scope) {
 function badges(layer) {
   return `<div class="badges">${layer.fly.map((e) => `<span><b class="m${e.k}">${e.mark}</b>${e.star} <em>${roles[b.palaces[e.pos].role]}</em></span>`).join('')}</div>`
 }
-function flyRead(layer, r) {
-  return flights(b, layer, r)
-    .filter((f) => f.meta)
-    .map((f) =>
-      row(
-        f.meta.id,
-        domains[f.dst] + ' · ' + ['投入', '主導', '交流', '牽掛'][f.k],
-        f.meta.text,
-        layer.name + f.path,
-        f.meta.ref,
-      ),
-    )
-}
 // 詳細路徑沿用原有的判讀卡片。盤格以地支定位，主題以當層的宮職定位。
 function turnGroup(layer, role, chartMode = false) {
   const baseline = layer === b.natal
-  let rows
-  if (!chartMode && t === 1) {
-    rows = studyTurns(c, layer)
-  } else if (baseline) {
-    rows = [...natalTurns(b, role, c.decade), ...periodTurns(c, layer, role)]
-    if (!chartMode && [0, 3].includes(t)) {
-      const money = role === 0 ? rows : natalTurns(b, 0, c.decade)
-      const link = money.find((a) => a.id === 'turn.path.3')
-      if (link?.kind === '書例對照') rows = [link, ...rows.filter((a) => a !== link)]
-    }
-  } else {
-    rows = periodTurns(c, layer, role)
-    if (chartMode) rows.push(pivotReading(b, layer, role))
-  }
+  const rows = modelForChart().turns(t, layer, role, chartMode)
   if (!rows.length) return ''
   const first = rows[0]
   const top =
@@ -348,7 +289,7 @@ function layerMore(layer, tr) {
  <p class="note">${citation('B147–148')} · ${citation('C477–485')}<br>上方的生活建議是依條件做的延伸，非書中原句。</p></details>`
 }
 function timeBlock(layer) {
-  const tr = trend(c, t, layer)
+  const { tr, l, lines, hits } = modelForChart().section(t, layer)
   const isD = layer === c.decade,
     isY = layer === c.year
   const id = isD ? 'decade' : isY ? 'yearly' : 'monthly'
@@ -358,18 +299,6 @@ function timeBlock(layer) {
     : isY
       ? yearText() + ' · 虛歲 ' + c.age
       : layer.date.replaceAll('-', '/') + ' – ' + layer.end.replaceAll('-', '/')
-  const l = lens(c, t, layer, tr)
-  const lines = [...timing(c, t, layer), ...moreRules(c, t, layer, tr)]
-  if (t === 1) {
-    const tests = exam(c, layer)
-    lines.push(
-      ...tests.filter(
-        (e) =>
-          e.id.startsWith('cw-') ||
-          (isD ? e.id.includes('大限') || e.id.startsWith('away') : isY ? e.id.includes('流年') : false),
-      ),
-    )
-  } else if (!t) lines.push(linked(b, layer))
   const rest = tr.detail.filter((e) => e.id !== 'touch-' + tr.focus.k)
   return `<section class="card" id="${id}">
  <div class="cardhead"><h3>${title}</h3>${inDate(layer) ? '<span class="live">本月</span>' : ''}</div>
@@ -379,7 +308,7 @@ function timeBlock(layer) {
  ${isD || isY ? '<p>' + l.context + '</p>' : ''}
  ${tr.events.length ? `<div class="from">${tr.detail.find((e) => e.id === 'touch-' + tr.focus.k).proof} · 延伸解讀</div>` : ''}</div>
  <details class="reason"><summary>${icon('book', 14)} 本段的宮位關係</summary><p>${l.proof}。參考${citation('B147–148')}與${citation('C477–485')}，本段為生活應用。</p></details>
- ${isD || isY ? matched(isD ? 'decade' : 'year') : ''}
+ ${isD || isY ? matched(hits) : ''}
  ${turnGroup(layer, topics[t][2])}
  ${evidence(lines)}
  <div class="tip"><b>試試這樣做</b><p>${isD || isY ? tr.tip : l.practice}</p></div>
@@ -393,43 +322,11 @@ function monthMenu() {
 function foundational() {
   const r = topics[t][2],
     p = b.palaces[at(b.natal, r)]
-  let list =
-    t === 1
-      ? exam(c, b.natal).filter(
-          (e) =>
-            ['natal-cw', 'stem-cw', 'ke-work', 'tai-zuo', 'liang', 'research'].includes(e.id) ||
-            e.id.startsWith('honor'),
-        )
-      : palaceRead(b, p.pos)
-  if (t === 1) {
-    const g = [0, 8, 11].map((r) => b.palaces[at(b.natal, r)])
-    list.push(
-      row(
-        'edu',
-        '讀書時從三處觀察',
-        g
-          .map(
-            (p, i) =>
-              ['你面對壓力的方式', '把所學用出來的方式', '處理文字和師長意見的方式'][i] +
-              (p.main.length
-                ? '，可留意「' + p.main.map((s) => keywords[s]).join('、') + '」這一面。'
-                : '，本宮無主星，' + borrowing(b, p.pos).label + '。'),
-          )
-          .join(''),
-        g.map((p) => full(p.role) + ' ' + borrowing(b, p.pos).label).join(' · ') + '。外地求學另看遷移宮。',
-        'E120–121',
-        '星性延伸',
-      ),
-    )
-  }
-  if (!t) list.push(origin(b), linked(b, b.natal))
-  if (t === 3) list.push(...palaceRead(b, at(b.natal, 9)).filter((e) => e.id.startsWith('birth')))
-  const more =
-    t === 1 ? palaceRead(b, at(b.natal, 11)).filter((e) => e.id.startsWith('birth')) : flyRead(b.natal, r)
+  const { list, more, hits } = modelForChart().section(t, b.natal)
   return `<section class="card" id="natal"><div class="cardhead"><h3>${['你的性格底色', '你怎麼學得更好', '你習慣怎麼工作', '你和金錢的關係', '你的相處方式', '你在家中的角色', '你如何感受壓力'][t]}</h3>${pill('對照命盤 ' + icon('next', 14), 'go.' + p.pos, 'text')}</div>
  ${!t ? '<p class="callout">' + structureSummary(c) + '</p>' : ''}
  ${t === 4 ? partnerPanel() : ''}
- ${matched('natal')}
+ ${matched(hits)}
  ${turnGroup(b.natal, r)}
  ${evidence(list)}
  ${more.length ? `<details class="expand"><summary>${t === 1 ? '文書與師長' : '和其他宮位的關聯'} ${icon('down', 16)}</summary>${evidence(more)}</details>` : ''}
@@ -670,7 +567,10 @@ function chart() {
    )
    .join('')}</div>
  ${mode === 'month' ? monthMenu() : ''}
- ${dense ? board(c, current(), pos, layer, coords, moment) : `<div class="grid" role="toolbar" aria-label="十二宮">
+ ${
+   dense
+     ? board(c, current(), pos, layer, coords, moment)
+     : `<div class="grid" role="toolbar" aria-label="十二宮">
  ${b.palaces
    .map((x, i) => {
      const v = borrowing(b, i)
@@ -682,7 +582,8 @@ function chart() {
    })
    .join('')}
  <div class="center">${mark(44)}<h3>${b.group}</h3><p>${b.yearGZ}年　${b.gender}　虛歲 ${c.age}</p><p><span>命主 ${b.soul}</span> <span>身主 ${b.body}</span></p><small>${layer.name}命宮在${branches[layer.pos]}</small></div></div>
- <p class="note legend">點選宮位閱讀解析，淺紫色標示三方四正。<br>標有「借」的宮位沒有主星，星曜仍在原宮。<br>宮名固定為本命，四化及下方宮名隨選取層次切換。</p>`}
+ <p class="note legend">點選宮位閱讀解析，淺紫色標示三方四正。<br>標有「借」的宮位沒有主星，星曜仍在原宮。<br>宮名固定為本命，四化及下方宮名隨選取層次切換。</p>`
+ }
  ${timePanel(c, current(), today())}
  ${solarPanel(fields.format === 'slot')}
  ${referencePanel(c.y)}

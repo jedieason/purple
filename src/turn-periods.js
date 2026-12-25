@@ -35,7 +35,7 @@ export function workPartnership(c) {
 export function weakened(c) {
   const { b, decade: d } = c,
     n = b.natal
-  if (!d || d.range?.[0] !== b.palaces[n.pos].range[0] + 20) return []
+  if (!d || d.range?.[0] !== b.palaces[n.pos].range?.[0] + 20) return []
   const birth = emitFour(b, n, 0, true)
   if (!birth) return []
   const pairs = [
@@ -788,7 +788,7 @@ export function studyTurns(c, g) {
         '書例對照',
       ),
     )
-  const prev = b.palaces.find((p) => p.range[1] === d.range?.[0] - 1)
+  const prev = b.palaces.find((p) => p.range?.[1] === d.range?.[0] - 1)
   const before = prev && earlierStudy({ pos: prev.pos, name: '前一大限' })
   if (
     before &&

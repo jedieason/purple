@@ -1,3 +1,5 @@
+import { emitFour } from './turns.js'
+import { infer } from './inference.js'
 import { relations } from './relations.js'
 import { ordered } from './ordered.js'
 import { conditions } from './conditions.js'
@@ -125,7 +127,7 @@ export function horsePaths(b) {
   return paths
 }
 export const overActivityThreshold = (rows) => new Set(rows.map((row) => row.pos)).size > 6
-export function patterns(c) {
+export function patterns(c, reasoning = infer(c)) {
   const { b, year: y, decade: d } = c
   const result = []
   function add(id, scope, topics, head, text, proof, ref, facts = {}, state = 'match') {
@@ -142,6 +144,21 @@ export function patterns(c) {
       kind: state === 'exclude' ? '排除條件' : state === 'conditional' ? '附帶條件' : '書義整理',
       researchOnly: hidden.has(id),
     })
+  }
+  if (b.partial) {
+    // 圖上沒有歲段、時辰或完整雜曜。僅在整組宮干和生年四化可證時啟用舊模組。
+    if (!b.sparse && emitFour(b, b.natal, 0, true) && b.palaces.every((p) => emitFour(b, b.natal, p.role))) {
+      ordered({ b }, add)
+      relations(c, add)
+      if (['火星', '鈴星', '擎羊', '陀羅'].every((s) => Number.isInteger(b.stars[s]))) conditions(c, add)
+      if (
+        ['七殺', '天魁', '天鉞', '地空', '地劫', '火星', '鈴星', '擎羊', '陀羅'].every((s) =>
+          Number.isInteger(b.stars[s]),
+        )
+      )
+        compound(c, add)
+    }
+    return result.concat(reasoning.rows)
   }
   const natal = b.natal,
     j = natal.fly[3],
@@ -869,7 +886,8 @@ export function patterns(c) {
   conditions(c, add)
   ordered(c, add)
   relations(c, add)
-  return d ? withPeriods(c, result, add) : result
+  if (d) withPeriods(c, result, add)
+  return result.concat(reasoning.rows)
 }
 function withPeriods(c, result, add) {
   const { b, decade: d, year: y } = c
