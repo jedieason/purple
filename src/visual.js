@@ -2,8 +2,6 @@ const paths = {
   compass: 'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M17 7l-3 7-7 3 3-7Z',
   list: 'M8 6h13M8 12h13M8 18h13M3 6h.5M3 12h.5M3 18h.5',
   book: 'M12 6C9 4 6 3 2 4v15q5-1 10 2 5-3 10-2V4q-6-1-10 2v15',
-  pause: 'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M10 9v6M14 9v6',
-  play: 'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M10 8.5v7l5-3.5Z',
   help: 'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M9 9a3 3 0 1 1 4.5 2.6q-1.5 1-1.5 2.4M12 17h.01',
   cap: 'm1.5 9 10.5-5 10.5 5L12 14zM5 11v6q7 5 14 0v-6M22 9v7',
   case: 'M4 7h16q2 0 2 2v10q0 2-2 2H4q-2 0-2-2V9q0-2 2-2M8 7V5q0-2 2-2h4q2 0 2 2v2M2 12q10 4 20 0M12 13v3',
@@ -31,7 +29,7 @@ function dial() {
   const branches = '午未申酉戌亥子丑寅卯辰巳'
   const ticks = Array.from({ length: 10 }, (_, i) => `M0 -136v${i === 0 ? 10 : i === 5 ? 6 : 3}`)
   return `<g fill="none">
-    <circle r="171" stroke="#c8bbdf" stroke-dasharray="1 5" />
+    <circle r="176" stroke="#c8bbdf" stroke-dasharray="1 5" />
     <circle r="139" stroke="#c9b7e6" />
     <circle r="118" stroke="#dacdee" />
     <defs><g id="division" stroke="#9c82cb">
@@ -41,8 +39,8 @@ function dial() {
       branches,
       (label, i) => `<g transform="rotate(${30 * i})">
       <use href="#division"/>
-      <circle class="marker" cy="-139" r="2.5" fill="#a485d1" />
-      <text transform="translate(0 -155) rotate(${-30 * i})" text-anchor="middle" y="5" font-size="15" fill="#715895">${label}</text>
+      <circle cy="-139" r="2.5" fill="#a485d1" />
+      <text transform="translate(0 -158) rotate(${-30 * i})" text-anchor="middle" dy=".34em" font-size="15" fill="#715895">${label}</text>
     </g>`,
     ).join('')}
     <g class="pointer">
@@ -149,7 +147,7 @@ export function sky() {
     </clipPath>
   </defs>
   ${dial()}
-  <g transform="rotate(-28)" fill="none">
+  <g transform="rotate(-30)" fill="none">
     <ellipse rx="224" ry="56" stroke="#9772ce" stroke-width="1.15"/>
     <ellipse rx="213" ry="50" stroke="#c8a8da"/>
   </g>
@@ -170,7 +168,7 @@ export function sky() {
     <path d="M9 91A91 91 0 0 0 84 35" fill="none" stroke="#f7c6ff" stroke-width="1.6" opacity=".65"/>
     ${constellation()}
   </g>
-  <g transform="rotate(-28)">
+  <g transform="rotate(-30)">
     <path d="M-224 0a224 56 0 0 0 448 0M-213 0a213 50 0 0 0 426 0" stroke="url(#orbit)" stroke-width="1.5" fill="none"/>
     <path d="M-224 0a224 56 0 0 0 448 0a224 52 0 0 1 -448 0" fill="url(#orbit)" opacity=".7"/>
     <!-- Project a circular orbit onto the tilted plane, keeping the moons round. -->

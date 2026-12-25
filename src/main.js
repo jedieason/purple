@@ -32,8 +32,7 @@ const chosen = (a, b) => (a === b ? ' selected' : '')
 const pill = (text, a, c = '') => `<button type="button" class="${c}" data-do="${a}">${text}</button>`
 const small = (i, a, label) =>
   `<button type="button" class="small" aria-label="${label}" title="${label}" data-do="${a}">${icon(i)}</button>`
-let skyPaused = false,
-  dense = false,
+let dense = false,
   moment = null
 let beforeEdit = 0,
   b,
@@ -64,7 +63,7 @@ function home() {
   const f = fields
   app.innerHTML = `<section class="welcome">
  <div class="intro">
- <div class="orrery">${sky()}<button type="button" class="motion small"></button></div>
+ ${sky()}
  <h1>紫微命盤解析</h1>
  <div class="startTopics" role="toolbar" aria-label="解析主題">${topics
    .slice(0, editing ? topics.length : 5)
@@ -88,18 +87,6 @@ function home() {
  <div id="err" role="alert"></div>
  <button class="primary" type="submit">${editing ? '更新解析' : t ? '查看' + topics[t][0] + '解析' : '開始解析'}</button>
  </form></section>`
-  const motion = $('.motion')
-  function updateMotion() {
-    motion.parentElement.classList.toggle('paused', skyPaused)
-    motion.title = skyPaused ? '播放星盤動畫' : '暫停星盤動畫'
-    motion.setAttribute('aria-label', motion.title)
-    motion.innerHTML = icon(skyPaused ? 'play' : 'pause')
-  }
-  motion.onclick = () => {
-    skyPaused = !skyPaused
-    updateMotion()
-  }
-  updateMotion()
   setTabStops()
   const form = $('form')
   function inputs() {

@@ -264,21 +264,11 @@ footer .navtext {
 .intro {
   text-align: center;
 }
-.orrery {
-  position: relative;
+.sky {
   max-width: 500px;
   margin: 0 auto 24px;
-}
-.sky {
   display: block;
   width: 100%;
-}
-.motion {
-  position: absolute;
-  bottom: 0;
-  right: 0;
-  color: var(--muted);
-  border-radius: 50%;
 }
 .moon {
   --phase: 143deg;
@@ -326,14 +316,8 @@ footer .navtext {
   .starlight {
     animation: trace 9s ease-in-out infinite;
   }
-  .orrery.paused .sky *,
   body:has(dialog[open]) .sky * {
     animation-play-state: paused;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .motion {
-    display: none;
   }
 }
 .intro h1 {
@@ -1315,12 +1299,11 @@ summary:active {
   }
 }
 @media (max-width: 850px) {
-  .sky text {
-    display: none;
+  .moon ellipse {
+    transform: scale(0.75);
   }
-  .sky .marker {
-    r: 5px;
-    fill: #b79be9;
+  .sky text {
+    font-size: 24px;
   }
   .welcome {
     display: flex;
@@ -1332,7 +1315,7 @@ summary:active {
   .bar {
     min-height: 64px;
   }
-  .orrery {
+  .sky {
     width: min(60vw, 304px);
     margin-bottom: 10px;
   }
@@ -1478,12 +1461,9 @@ summary:active {
   body:not(.home) nav .navtext {
     width: 44px;
   }
-  .orrery {
-    width: min(62vw, clamp(160px, 30svh, 270px));
+  .sky {
+    width: min(76vw, 292px);
     margin-bottom: 6px;
-  }
-  .motion {
-    right: -25px;
   }
   .intro h1 {
     font-size: clamp(1.625rem, 7.4vw, 2rem);
