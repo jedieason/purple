@@ -120,3 +120,5 @@ https://download.geonames.org/export/dump/ (cities15000.zip and admin1CodesASCII
 Grouped by country, sorted by population, with selected fields, aliases and
 administrative names. Taiwan replaced by approximate county/city seats.
 Time zone offsets are provided by the browser's Intl implementation.
+Selected city time zone identifiers corrected against IANA tzdb 2026f and
+regional records. GeoNames IDs and sources are listed in scripts/city-zones.json.
