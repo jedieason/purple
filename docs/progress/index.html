@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>研發進度 · 星序</title>
+    <link rel="icon" href="../favicon-32.png" />
+    <link rel="stylesheet" href="./progress.css" />
+  </head>
+  <body>
+    <header>
+      <nav>
+        <a href="../"
+          ><img src="../mark.png" width="23" height="23" alt="" />星序<span
+            >紫微斗數</span
+          ></a
+        ><a href="../">回到排盤</a>
+      </nav>
+    </header>
+    <main>
+      <h1>研發進度</h1>
+      <p id="update" role="status">正在讀取進度…</p>
+      <div hidden id="content">
+        <section class="overview">
+          <div class="bar">
+            <h2>A1 合約項驗收</h2>
+            <strong id="percent"></strong>
+          </div>
+          <progress aria-label="A1 合約項驗收"></progress>
+          <p id="fraction"></p>
+          <div class="stats">
+            <div>正式站引擎<b id="version"></b></div>
+            <div>開發候選<b id="stage"></b></div>
+            <div>
+              整體研發估計<b id="estimate"></b><small>估計值，非準確率</small>
+            </div>
+          </div>
+        </section>
+        <h2>研發里程碑</h2>
+        <ol id="timeline"></ol>
+        <section id="baseline"></section>
+      </div>
+      <noscript>請啟用 JavaScript 以讀取進度。</noscript>
+    </main>
+    <script type="module" src="./progress.js"></script>
+  </body>
+</html>

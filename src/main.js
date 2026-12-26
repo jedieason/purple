@@ -54,7 +54,7 @@ const topicButton = (item, i) =>
   `<button type="button" class="topic ${i === t ? 'selected' : ''}" aria-pressed="${i === t}" data-do="topic.${i}">${icon(i === 0 ? 'compass' : item[3], 19)}${item[0]}</button>`
 function shell() {
   $('header').innerHTML =
-    `<div class="bar"><div class="brand">${mark(42)}星序<span>紫微斗數</span></div><nav aria-label="工具"><button type="button" class="navtext" data-do="books" aria-label="典籍與方法" aria-haspopup="dialog">${icon('book')}<span>典籍與方法</span></button>${view === 'home' ? small('help', 'help', '使用說明') : small('print', 'print', '列印或儲存 PDF')}${view === 'home' ? '' : pill(icon('plus') + '新命盤', 'new', 'outline')}</nav></div>`
+    `<div class="bar"><div class="brand">${mark(42)}星序<span>紫微斗數</span></div><nav aria-label="工具">${view === 'home' ? '<a class="progressLink" href="./progress/">研發進度</a>' : ''}<button type="button" class="navtext" data-do="books" aria-label="典籍與方法" aria-haspopup="dialog">${icon('book')}<span>典籍與方法</span></button>${view === 'home' ? small('help', 'help', '使用說明') : small('print', 'print', '列印或儲存 PDF')}${view === 'home' ? '' : pill(icon('plus') + '新命盤', 'new', 'outline')}</nav></div>`
   $('footer').hidden = view === 'home'
   $('footer').innerHTML = `<span>星序　紫微斗數</span>${pill('使用說明', 'help', 'navtext')}`
   document.body.className = view

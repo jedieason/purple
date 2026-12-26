@@ -2321,3 +2321,24 @@ summary:active {
     display: none;
   }
 }
+
+.progressLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 6px 10px;
+  color: var(--body);
+  font-size: var(--label);
+  font-weight: 500;
+  text-decoration: none;
+  border-radius: 10px;
+}
+.progressLink:hover, .progressLink:focus-visible {
+  background: var(--hover);
+  color: var(--violet);
+}
+@media (max-width: 490px) {
+  .home nav .navtext span { display: none; }
+  .home nav .navtext { width: 44px; }
+  .progressLink { font-size: var(--meta); padding-inline: 5px; }
+}
