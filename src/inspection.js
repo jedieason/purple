@@ -1,3 +1,4 @@
+import { localOffset, picker, setupPlace } from './birth-place.js'
 import { birth, period, stems, full, roles, branches } from './chart.js'
 import { projection } from './partner.js'
 import { fineTime, meanTime, yearReference } from './chronology.js'
@@ -154,9 +155,9 @@ export function solarPanel(slot) {
     '<p>排盤採輸入的鐘錶時間。經度每差一度約差四分鐘，靠近時辰交界時，命身宮和時系星可能改變。這裡只試算地方平太陽時，未加均時差，不等同完整真太陽時。結果不會改動命盤。</p>' +
       (slot
         ? '<p>只提供時辰，缺少實際時分，無法比較。</p>'
-        : '<form data-tool="solar"><label>經度（東正西負）<input name="lon" type="number" min="-180" max="180" step="any" required></label><label>標準 UTC 時差（小時）<input name="zone" type="number" min="-12" max="14" step="any" required></label><label>當時夏令時間<select name="dst" required><option value="">請確認</option><option value="no">沒有</option><option value="yes">快一小時</option></select></label>' +
+        : '<p>使用城市中心概略經度及瀏覽器的歷史時區資料。找不到出生地時，可選鄰近城市近似比較。早期時間及交界附近請核對當地紀錄。</p><form data-tool="solar">' + picker +
           submit('比較時辰') +
-          '</form>'),
+          '</form><small>城市資料取自 <a href="https://www.geonames.org/" target="_blank" rel="noreferrer">GeoNames</a>（<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a>），經整理並補充臺灣縣市。</small>'),
   )
 }
 export function referencePanel(y) {
@@ -174,6 +175,7 @@ export function inspect(root, c, m, onTime) {
   root.querySelectorAll('[data-tool]').forEach((form) => {
     if (form.dataset.bound) return
     form.dataset.bound = '1'
+    const place = form.dataset.tool === 'solar' ? setupPlace(form) : null
     if (form.dataset.tool === 'time')
       form.addEventListener('input', () => {
         const result = form.closest('.inspector').querySelector('.result')
@@ -203,9 +205,14 @@ export function inspect(root, c, m, onTime) {
             break
           }
           case 'solar': {
-            const x = meanTime(b.solar, b.time, Number(v.lon), Number(v.zone), v.dst === 'yes')
+            const city = place()
+            if (!city) throw Error('請從清單選取國家與城市。')
+            const [name, longitude, zone] = city
+            const offset = localOffset(b.solar, b.time, zone)
+            // The historical offset already includes daylight saving, including non-hour changes.
+            const x = meanTime(b.solar, b.time, longitude, offset.hours, false)
             dest.textContent = x
-              ? '地方平太陽時 ' +
+              ? name + '（經度 ' + longitude + '°，' + zone + '，' + offset.label + '，已計入當地夏令規則）。地方平太陽時 ' +
                 x.date +
                 ' ' +
                 x.time +
@@ -219,7 +226,7 @@ export function inspect(root, c, m, onTime) {
                 x.after.hour +
                 '時。' +
                 (x.changed ? '跨過時辰或換日界線，值得核對出生紀錄。' : '按這組經度和時區，時辰不變。')
-              : '請確認經度和當地標準時區。'
+              : '該地歷史偏移或日期超出可比較範圍。'
             break
           }
           case 'time': {
