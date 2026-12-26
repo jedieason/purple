@@ -22,3 +22,7 @@ git push origin HEAD:main
 ```
 
 確認 Pages 部署成功，重新整理 https://jedieason.github.io/purple/progress/ 並核對時間、版本及分母。若修改版面或校驗程式則執行 npm run build，連同對應 docs 產物提交。
+
+## 整體數線
+
+roadmap 的八個元素依陣列順序等距排列。label 是節點名稱，gate 是驗收條件。只有一個 current 為 true，標示目前主攻階段，與完成狀態無關。refs 按 milestones 順序從 1 起算，第一筆的 status 決定節點狀態，其他筆只列為詳情。空陣列代表規劃中、未提供獨立驗收資料。若調整 milestones 順序，須同步檢查 refs。a1 為 true 的節點在第一筆明細顯示 A1 比例。estimate 僅為獨立文字估計，不影響節點位置或驗收狀態。

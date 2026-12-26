@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>研發進度 · 星序</title>
     <link rel="icon" href="../favicon-32.png" />
-    <link rel="stylesheet" href="./progress.css" />
+    <link rel="stylesheet" href="./progress.css?v=roadmap" />
   </head>
   <body>
     <header>
@@ -21,27 +21,22 @@
       <h1>研發進度</h1>
       <p id="update" role="status">正在讀取進度…</p>
       <div hidden id="content">
-        <section class="overview">
-          <div class="bar">
-            <h2>A1 合約項驗收</h2>
-            <strong id="percent"></strong>
+        <section class="track" aria-label="整體研發路線">
+          <div class="meta">
+            <span>正式站 <b id="version"></b>　開發候選<b id="stage"></b></span>
+            <span>整體研發估計 <b id="estimate"></b>（非準確率）</span>
           </div>
-          <progress aria-label="A1 合約項驗收"></progress>
-          <p id="fraction"></p>
-          <div class="stats">
-            <div>正式站引擎<b id="version"></b></div>
-            <div>開發候選<b id="stage"></b></div>
-            <div>
-              整體研發估計<b id="estimate"></b><small>估計值，非準確率</small>
-            </div>
-          </div>
+          <ol id="timeline"></ol>
+          <p>點選節點查看驗收條件。節點等距排列，不代表工作量。</p>
         </section>
-        <h2>研發里程碑</h2>
-        <ol id="timeline"></ol>
-        <section id="baseline"></section>
+        <section id="detail" aria-live="polite"></section>
+        <details>
+          <summary>歷次獨立首測</summary>
+          <section id="baseline"></section>
+        </details>
       </div>
       <noscript>請啟用 JavaScript 以讀取進度。</noscript>
     </main>
-    <script type="module" src="./progress.js"></script>
+    <script type="module" src="./progress.js?v=roadmap"></script>
   </body>
 </html>

@@ -42,6 +42,20 @@ export function validate(data) {
     !Array.isArray(milestones) ||
     !milestones.length ||
     !milestones.every((s) => states.includes(s.status) && section(s)) ||
+    !Array.isArray(data.roadmap) ||
+    data.roadmap.length !== 8 ||
+    data.roadmap.filter((step) => step.current === true).length !== 1 ||
+    data.roadmap.filter((step) => step.a1 === true).length !== 1 ||
+    !data.roadmap.every(
+      (step) =>
+        text(step.label) &&
+        text(step.gate) &&
+        [step.current, step.a1].every(
+          (v) => v === undefined || typeof v === 'boolean',
+        ) &&
+        Array.isArray(step.refs) &&
+        step.refs.every((n) => count(n) && n > 0 && n <= milestones.length),
+    ) ||
     !section(baseline) ||
     !rows(baseline.checks, 3)
   )
